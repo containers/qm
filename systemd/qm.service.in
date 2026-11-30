@@ -37,9 +37,6 @@ Slice=-.slice
 
 SyslogIdentifier=%N
 
-# Forward an explicit TZ override. Vendor qmc.conf also binds host /etc/localtime.
-PassEnvironment=TZ
-
 # Keep launcher state private to the QM service.
 RuntimeDirectory=qm
 RuntimeDirectoryMode=0700
