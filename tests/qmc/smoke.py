@@ -311,8 +311,6 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         m for m in config["mounts"] if m["destination"] != "/sys/fs/selinux"
     ]
     for mount in config["mounts"]:
-        if mount["destination"] == "/etc/localtime":
-            mount["source"] = str(directory / "missing-localtime")
         if mount.get("type") == "devpts":
             mount["options"] = [
                 "gid=0" if o == "gid=5" else o for o in mount["options"]

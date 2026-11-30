@@ -498,8 +498,8 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.generated()["linux"]["seccomp"], profile)
 
-    def test_paths_and_timezone(self):
-        """Check paths and timezone."""
+    def test_paths(self):
+        """Check paths."""
         result = self.prepare(
             settings={
                 "rootfs": "/test/rootfs",
@@ -509,7 +509,6 @@ class PrepareTests(unittest.TestCase):
                     {"source": "/test/var", "destination": "/var"},
                 ],
             },
-            env={**os.environ, "TZ": "Europe/Stockholm"},
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         config = self.generated()
@@ -521,7 +520,6 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(mounts["/etc"], "/test/etc")
         self.assertEqual(mounts["/var"], "/test/var")
         self.assertEqual(mounts["/var/tmp"], "/var/qm/tmp")
-        self.assertIn("TZ=Europe/Stockholm", config["process"]["env"])
 
     def test_rootfs_read_only_setting(self):
         """Apply the read-only setting independently of the OCI base flag."""
@@ -560,43 +558,6 @@ class PrepareTests(unittest.TestCase):
             )
         )
 
-    def test_localtime_mount(self):
-        """Check localtime mount."""
-        result = self.prepare()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        mounts = {m["destination"]: m for m in self.generated()["mounts"]}
-        if pathlib.Path("/etc/localtime").exists():
-            self.assertEqual(
-                mounts["/etc/localtime"]["source"], "/etc/localtime"
-            )
-            self.assertEqual(
-                mounts["/etc/localtime"]["options"],
-                ["ro", "nosuid", "noexec", "nodev", "rbind", "rprivate"],
-            )
-        else:
-            self.assertNotIn("/etc/localtime", mounts)
-
-    def test_missing_localtime_mount(self):
-        """Check missing localtime mount."""
-        result = self.prepare(
-            settings={
-                "mounts": [
-                    {
-                        "source": str(self.directory / "missing-localtime"),
-                        "destination": "/etc/localtime",
-                        "optional": True,
-                    }
-                ]
-            }
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(
-            any(
-                m["destination"] == "/etc/localtime"
-                for m in self.generated()["mounts"]
-            )
-        )
-
     def test_mount_operations_and_optional_sources(self):
         """Check mount operations and optional sources."""
         source = self.directory / "shared"
@@ -613,7 +574,6 @@ class PrepareTests(unittest.TestCase):
         result = self.prepare(
             settings={
                 "mounts": [
-                    {"destination": "/etc/localtime", "remove": True},
                     {
                         "source": missing,
                         "destination": "/shared",
@@ -649,7 +609,7 @@ class PrepareTests(unittest.TestCase):
         )
         self.assertFalse(
             any(
-                m["destination"] in ("/etc/localtime", "/absent", "/removed")
+                m["destination"] in ("/absent", "/removed")
                 for m in mounts
             )
         )
@@ -1682,32 +1642,30 @@ class PrepareTests(unittest.TestCase):
 
     def test_static_mount_settings_are_preserved(self):
         """Check static mount settings are preserved."""
-        localtime = self.directory / "localtime"
-        localtime.touch()
+        static_file = self.directory / "static-file"
+        static_file.touch()
         self.base["mounts"].append(
             {
-                "destination": "/etc/localtime",
+                "destination": "/shared-file",
                 "type": "bind",
-                "source": str(localtime),
+                "source": str(static_file),
                 "options": ["bind", "ro"],
             }
         )
         for mount in self.base["mounts"]:
             if mount["destination"] == "/dev/shm":
                 mount["options"] = ["rw", "nosuid", "nodev", "size=128m"]
-            elif mount["destination"] == "/etc/localtime":
-                mount["source"] = str(localtime)
         result = self.prepare(settings={"mounts": []})
         self.assertEqual(result.returncode, 0, result.stderr)
         expected = [
             m
             for m in self.base["mounts"]
-            if m["destination"] in ("/dev/shm", "/etc/localtime")
+            if m["destination"] in ("/dev/shm", "/shared-file")
         ]
         actual = [
             m
             for m in self.generated()["mounts"]
-            if m["destination"] in ("/dev/shm", "/etc/localtime")
+            if m["destination"] in ("/dev/shm", "/shared-file")
         ]
         self.assertEqual(actual, expected)
 

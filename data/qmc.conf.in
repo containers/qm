@@ -19,13 +19,7 @@
   "mounts": [
     {"source": "/etc/qm", "destination": "/etc"},
     {"source": "/var/qm", "destination": "/var"},
-    {"source": "/var/qm/tmp", "destination": "/var/tmp"},
-    {
-      "source": "/etc/localtime",
-      "destination": "/etc/localtime",
-      "optional": true,
-      "options": ["ro", "nosuid", "noexec", "nodev"]
-    }
+    {"source": "/var/qm/tmp", "destination": "/var/tmp"}
   ],
   "userns": "auto",
   "verbose": true

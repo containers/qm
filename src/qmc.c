@@ -463,25 +463,18 @@ static char *cgroup_parent(bool prepare_only)
 static void configure_identity(json_object *config, json_object *process,
 			       const char *hostname)
 {
-	const char *timezone = getenv("TZ");
 	json_object *old = js_get_array(process, "env");
 	autofreejson json_object *env = js_new_array();
 	for (size_t i = 0; i < js_array_len(old); i++) {
 		json_object *entry = js_array_get(old, i);
 		const char *value = js_array_get_string(old, i);
 		if (!starts_with(value, "HOSTNAME=") &&
-		    !starts_with(value, "container_uuid=") &&
-		    (!timezone || !starts_with(value, "TZ=")))
+		    !starts_with(value, "container_uuid="))
 			js_array_add(env, json_object_get(entry));
 	}
 
 	autofree char *entry = xasprintf("HOSTNAME=%s", hostname);
 	js_array_add_string(env, entry);
-
-	if (timezone) {
-		autofree char *tz = xasprintf("TZ=%s", timezone);
-		js_array_add_string(env, tz);
-	}
 
 	js_object_add(process, "env", steal_ptr(&env));
 	js_set_string(config, "hostname", hostname);
