@@ -16,6 +16,7 @@ network_test = executable('test-network',
   include_directories: qmc_includes,
   dependencies: qmc_deps)
 test('publish', python, args: [files('publish.py'), network_test, qmc], timeout: 60)
+test('network-policy', python, args: [files('network-policy.py'), network_test], timeout: 60)
 prepare_launcher = executable('test-prepare',
   qmc_sources + ['prepare-cgroup.c', 'prepare-machine-id.c', 'file-truncate.c'],
   include_directories: qmc_includes,
