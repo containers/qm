@@ -9,21 +9,21 @@ import os
 import pathlib
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from testlib import QmcTestCase
 
 LAUNCHER = pathlib.Path(sys.argv.pop(1)).resolve()
 
 
-class InspectTests(unittest.TestCase):
+class InspectTests(QmcTestCase):
     """Check settings and OCI inspection against isolated fixtures."""
+
+    launcher = LAUNCHER
 
     def setUp(self):
         """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qmc-inspect-")
-        self.addCleanup(self.temp.cleanup)
-        self.directory = pathlib.Path(self.temp.name)
-        self.runtime = self.directory / "runtime"
+        super().setUp()
         self.base = self.directory / "base.json"
         self.base.write_text(
             json.dumps(
@@ -37,24 +37,17 @@ class InspectTests(unittest.TestCase):
         self.filename = self.directory / "qmc.conf"
 
     def inspect(self, *options, oci=False, env=None):
-        """Inspect."""
+        """Inspect current settings or the saved OCI bundle."""
         self.filename.write_text(json.dumps(self.settings))
-        return subprocess.run(
-            [
-                str(LAUNCHER),
-                "inspect",
-                "--runtime-dir",
-                str(self.runtime),
-                *(["--oci"] if oci else ["--config", str(self.filename)]),
-                *options,
-            ],
-            text=True,
-            capture_output=True,
+        return self.qmc(
+            "inspect",
+            *(["--oci"] if oci else ["--config", str(self.filename)]),
+            *options,
             env=env,
         )
 
     def save_oci(self, config):
-        """Save oci."""
+        """Save an OCI bundle alongside an intentionally invalid journal."""
         self.runtime.mkdir()
         (self.runtime / "config.json").write_text(json.dumps(config))
         (self.runtime / "state.json").write_text("invalid runtime state\n")
@@ -93,7 +86,7 @@ class InspectTests(unittest.TestCase):
             }
         )
         result = self.inspect()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertEqual(result.stderr, "")
         config = json.loads(result.stdout)
         self.assertEqual(config["hostname"], "inspection")
@@ -121,17 +114,14 @@ class InspectTests(unittest.TestCase):
         self.assertFalse(self.runtime.exists())
 
         self.settings = config
-        reloaded = self.inspect()
-        self.assertEqual(reloaded.returncode, 0, reloaded.stderr)
-        self.assertEqual(json.loads(reloaded.stdout), config)
+        reloaded = self.json_output(self.inspect())
+        self.assertEqual(reloaded, config)
 
     def test_rootfs_override(self):
         """Check rootfs override."""
         self.settings["rootfs"] = "/custom/rootfs/."
         self.base.unlink()
-        result = self.inspect()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        config = json.loads(result.stdout)
+        config = self.json_output(self.inspect())
         self.assertEqual(config["rootfs"], "/custom/rootfs")
 
     def test_field_values_and_json_pointers(self):
@@ -154,7 +144,7 @@ class InspectTests(unittest.TestCase):
         ):
             with self.subTest(field=field):
                 result = self.inspect("--field", field)
-                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_success(result)
                 self.assertEqual(result.stdout, expected)
 
     def test_saved_oci_is_read_without_current_configuration_or_cleanup(self):
@@ -170,9 +160,8 @@ class InspectTests(unittest.TestCase):
             path.name: path.read_bytes() for path in self.runtime.iterdir()
         }
 
-        result = self.inspect(oci=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout), config)
+        output = self.json_output(self.inspect(oci=True))
+        self.assertEqual(output, config)
         for field, expected in (
             ("/root/path", "/running/rootfs\n"),
             ("/annotations/a~1b~0c", "escaped\n"),
@@ -180,7 +169,7 @@ class InspectTests(unittest.TestCase):
         ):
             with self.subTest(field=field):
                 result = self.inspect("--field", field, oci=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_success(result)
                 self.assertEqual(result.stdout, expected)
 
         after = {
@@ -197,7 +186,7 @@ class InspectTests(unittest.TestCase):
             capture_output=True,
             env={**os.environ, "RUNTIME_DIRECTORY": str(self.runtime)},
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertEqual(result.stdout, "saved\n")
 
     def test_unknown_fields_and_missing_saved_bundle(self):
@@ -205,13 +194,12 @@ class InspectTests(unittest.TestCase):
         for field in ("absent", "/absent/key", "/mounts/99", ""):
             with self.subTest(field=field):
                 result = self.inspect("--field", field)
-                self.assertNotEqual(result.returncode, 0)
+                self.assert_failure(result)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("unknown inspection field", result.stderr)
 
         result = self.inspect(oci=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(str(self.runtime / "config.json"), result.stderr)
+        self.assert_failure(result, str(self.runtime / "config.json"))
         self.assertFalse(self.runtime.exists())
 
     def test_invalid_options(self):
@@ -227,8 +215,7 @@ class InspectTests(unittest.TestCase):
                 result = subprocess.run(
                     [str(LAUNCHER), *arguments], text=True, capture_output=True
                 )
-                self.assertEqual(result.returncode, 2)
-                self.assertIn(message, result.stderr)
+                self.assert_failure(result, message, status=2)
                 self.assertEqual(result.stdout, "")
 
 
