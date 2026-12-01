@@ -337,21 +337,18 @@ static void test_remove_tree_contents_except(void)
 	assert(remove_tree_contents_except(path, preserve) == 0);
 }
 
-int main(void)
+static void test_parse_size(void)
 {
-	test_format_named();
-	test_character_classes();
-	test_canonicalize_path();
-	test_ptr_array();
-	test_remove_tree_contents_except();
-
 	int64_t size;
 	assert(parse_size("5GiB", &size) && size == INT64_C(5) * 1024 * 1024 * 1024);
 	assert(parse_size("infinity", &size) && size == -1);
 	assert(parse_size("9223372036854775807", &size) && size == INT64_MAX);
 	assert(!parse_size("8E", &size) && size == INT64_MAX);
 	assert(!parse_size("invalid", &size) && size == INT64_MAX);
+}
 
+static void test_strv_builder(void)
+{
 	autofreestrvbuilder StrvBuilder builder = {0};
 	const char *first = "first string";
 	strv_builder_add(&builder, first);
@@ -370,12 +367,16 @@ int main(void)
 	strv_builder_add(&builder, first);
 	assert(builder.length == 1 && builder.strv[0] == first &&
 	       builder.strv[1] == NULL);
+}
 
+static void test_file_io(void)
+{
 	char filename[] = "/tmp/qm-utils-XXXXXX";
 	autoclose int fd = mkstemp(filename);
 	assert(fd >= 0);
 
 	const char *text = "interrupted and partial I/O";
+	open_calls = write_calls = 0;
 	write_text_file(filename, text);
 	assert(open_calls >= 3 && write_calls >= 4);
 
@@ -397,7 +398,11 @@ int main(void)
 	assert(unlink(filename) == 0);
 	assert(try_read_text_file(filename) == NULL && errno == ENOENT);
 	assert(try_read_text_file("/tmp") == NULL && errno == EISDIR);
+}
 
+static void test_wait_child(void)
+{
+	wait_calls = 0;
 	pid_t child = fork();
 	assert(child >= 0);
 	if (!child)
@@ -410,15 +415,29 @@ int main(void)
 	errno = 0;
 	status = wait_child(child);
 	assert(status == -1 && errno == ECHILD);
+}
 
+static void test_run_command(void)
+{
 	char *argv[] = {"/bin/true", NULL};
 	fail_fork = true;
-	status = run_command(argv);
+	int status = run_command(argv);
 	assert(status == -1 && errno == EAGAIN);
 
 	fail_fork = false;
 	status = run_command(argv);
 	assert(status == 0);
+}
+
+static void test_atomic_json(void)
+{
+	char filename[] = "/tmp/qm-utils-atomic-XXXXXX";
+	autoclose int fd = mkstemp(filename);
+	assert(fd >= 0);
+	assert(unlink(filename) == 0);
+
+	autofreejson json_object *object = js_new_object();
+	js_set_string(object, "message", "interrupted and partial I/O");
 
 	/* Interrupted/partial writes must publish a complete state, and the
 	 * initial publication must not replace another launch's saved state.
@@ -430,7 +449,7 @@ int main(void)
 	assert((before.st_mode & 0777) == 0600);
 	autofreejson json_object *replacement = js_new_object();
 	js_set_string(replacement, "message", "replacement state");
-	child = fork();
+	pid_t child = fork();
 	assert(child >= 0);
 	if (!child) {
 		js_save_atomic(replacement, filename, false);
@@ -446,6 +465,20 @@ int main(void)
 	autofreejson json_object *replaced = js_load(filename);
 	assert(json_object_equal(replaced, replacement));
 	assert(unlink(filename) == 0);
+}
 
+int main(void)
+{
+	test_format_named();
+	test_character_classes();
+	test_canonicalize_path();
+	test_ptr_array();
+	test_remove_tree_contents_except();
+	test_parse_size();
+	test_strv_builder();
+	test_file_io();
+	test_wait_child();
+	test_run_command();
+	test_atomic_json();
 	return 0;
 }
