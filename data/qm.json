@@ -8,7 +8,8 @@
       "umask": 18
     },
     "args": [
-      "/sbin/init"
+      "/sbin/init",
+      "systemd.getty_auto=no"
     ],
     "env": [
       "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
