@@ -2,16 +2,18 @@
 """Check non-terminal exec stream forwarding and exit status."""
 
 import fcntl
+from itertools import product
 import os
 import select
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import tty
 import unittest
+
+from testlib import blocked_output
 
 RELAY = sys.argv.pop(1)
 
@@ -23,19 +25,11 @@ class StdioTests(unittest.TestCase):
         """Check large binary streams and status."""
         data = bytes(range(256)) * 8192
         program = (
-            'import os,sys; data=sys.stdin.buffer.read(); '
+            "import os,sys; data=sys.stdin.buffer.read(); "
             "os.write(2,b'error'*10000); sys.stdout.buffer.write(data); "
-            'sys.exit(37)'
+            "sys.exit(37)"
         )
-        command = [
-            RELAY,
-            "-i",
-            sys.executable,
-            "-c",
-            (
-                program
-            ),
-        ]
+        command = [RELAY, "-i", sys.executable, "-c", program]
         result = subprocess.run(
             command, input=data, capture_output=True, timeout=10
         )
@@ -106,61 +100,61 @@ class StdioTests(unittest.TestCase):
 
     def test_pty_output(self):
         """Relay to PTY slaves and reject masters, preserving caller flags."""
-        for use_master in (False, True):
-            for stream in (1, 2):
-                for blocking in (False, True):
-                    with self.subTest(master=use_master, stream=stream,
-                                      blocking=blocking):
-                        master, slave = os.openpty()
-                        try:
-                            tty.setraw(slave)
-                            writer, reader = ((master, slave) if use_master
-                                              else (slave, master))
-                            os.set_blocking(writer, blocking)
-                            flags = fcntl.fcntl(writer, fcntl.F_GETFL)
-                            data = bytes(range(256)) * 4
-                            program = (
-                                f"import os; os.write({stream}, {data!r})"
-                            )
-                            outputs = {"stdout": subprocess.PIPE,
-                                       "stderr": subprocess.PIPE}
-                            outputs["stdout" if stream == 1 else "stderr"] = (
-                                writer
-                            )
-                            result = subprocess.run(
-                                [RELAY, sys.executable, "-c", program],
-                                timeout=5,
-                                **outputs,
-                            )
-                            self.assertEqual(
-                                fcntl.fcntl(writer, fcntl.F_GETFL), flags
-                            )
-                            if use_master:
-                                self.assertEqual(result.returncode, 1)
-                                error = result.stderr
-                                if stream == 2:
-                                    self.assertTrue(select.select(
-                                        [reader], [], [], 5
-                                    )[0], "missing PTY master error")
-                                    error = os.read(reader, 4096)
-                                self.assertIn(
-                                    b"PTY masters are not supported", error
-                                )
-                                continue
-                            self.assertEqual(result.returncode, 0,
-                                             result.stderr)
-                            received = bytearray()
-                            deadline = time.monotonic() + 5
-                            while len(received) < len(data):
-                                self.assertTrue(select.select(
-                                    [reader], [], [],
-                                    max(0, deadline - time.monotonic()),
-                                )[0], "output did not reach the original PTY")
-                                received.extend(os.read(reader, len(data)))
-                            self.assertEqual(received, data)
-                        finally:
-                            os.close(master)
-                            os.close(slave)
+        for use_master, stream, blocking in product(
+            (False, True), (1, 2), (False, True)
+        ):
+            with self.subTest(
+                master=use_master, stream=stream, blocking=blocking
+            ):
+                self.check_pty_output(use_master, stream, blocking)
+
+    def check_pty_output(self, use_master, stream, blocking):
+        """Check one PTY endpoint and stream, preserving caller flags."""
+        master, slave = os.openpty()
+        try:
+            tty.setraw(slave)
+            writer, reader = (master, slave) if use_master else (slave, master)
+            os.set_blocking(writer, blocking)
+            flags = fcntl.fcntl(writer, fcntl.F_GETFL)
+            data = bytes(range(256)) * 4
+            program = f"import os; os.write({stream}, {data!r})"
+            outputs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
+            outputs["stdout" if stream == 1 else "stderr"] = writer
+            result = subprocess.run(
+                [RELAY, sys.executable, "-c", program],
+                timeout=5,
+                **outputs,
+            )
+            self.assertEqual(fcntl.fcntl(writer, fcntl.F_GETFL), flags)
+            if use_master:
+                self.assertEqual(result.returncode, 1)
+                error = result.stderr
+                if stream == 2:
+                    self.assertTrue(
+                        select.select([reader], [], [], 5)[0],
+                        "missing PTY master error",
+                    )
+                    error = os.read(reader, 4096)
+                self.assertIn(b"PTY masters are not supported", error)
+                return
+            self.assertEqual(result.returncode, 0, result.stderr)
+            received = bytearray()
+            deadline = time.monotonic() + 5
+            while len(received) < len(data):
+                self.assertTrue(
+                    select.select(
+                        [reader],
+                        [],
+                        [],
+                        max(0, deadline - time.monotonic()),
+                    )[0],
+                    "output did not reach the original PTY",
+                )
+                received.extend(os.read(reader, len(data)))
+            self.assertEqual(received, data)
+        finally:
+            os.close(master)
+            os.close(slave)
 
     def test_signal_with_blocked_output(self):
         """Forward termination even when a pipe or journal socket is full."""
@@ -171,54 +165,39 @@ class StdioTests(unittest.TestCase):
 
     def check_blocked_output(self, use_socket, stream):
         """Fill the caller's output and cancel a child writing to it."""
-        if use_socket:
-            reader, writer = socket.socketpair()
-            self.addCleanup(reader.close)
-            self.addCleanup(writer.close)
-            descriptor = writer.fileno()
-        else:
-            reader, descriptor = os.pipe()
-            self.addCleanup(os.close, reader)
-            self.addCleanup(os.close, descriptor)
-        os.set_blocking(descriptor, False)
-        try:
-            while True:
-                os.write(descriptor, b"x" * 4096)
-        except BlockingIOError:
-            pass
-        os.set_blocking(descriptor, True)
-        flags = fcntl.fcntl(descriptor, fcntl.F_GETFL)
-        program = (
-            "import os; print('ready', flush=True, "
-            f"file=os.fdopen({3 - stream}, 'w', closefd=False)); "
-            f"data=b'x'*4096\nwhile True: os.write({stream}, data)"
-        )
-        outputs = {"stdout": descriptor, "stderr": subprocess.PIPE}
-        if stream == 2:
-            outputs = {"stdout": subprocess.PIPE, "stderr": descriptor}
-        with subprocess.Popen(
-            [RELAY, sys.executable, "-c", program], **outputs
-        ) as process:
-            try:
-                ready = process.stderr if stream == 1 else process.stdout
-                self.assertTrue(select.select([ready], [], [], 5)[0])
-                self.assertEqual(ready.readline(), b"ready\n")
-                # Let the relay reach the full output before sending a signal.
-                time.sleep(0.1)
-                self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL), flags)
-                process.send_signal(signal.SIGTERM)
-                process.wait(timeout=5)
-                self.assertEqual(process.returncode, 128 + signal.SIGTERM)
-            finally:
-                if process.poll() is None:
-                    process.kill()
+        with blocked_output(use_socket) as descriptor:
+            flags = fcntl.fcntl(descriptor, fcntl.F_GETFL)
+            program = (
+                "import os; print('ready', flush=True, "
+                f"file=os.fdopen({3 - stream}, 'w', closefd=False)); "
+                f"data=b'x'*4096\nwhile True: os.write({stream}, data)"
+            )
+            outputs = {"stdout": descriptor, "stderr": subprocess.PIPE}
+            if stream == 2:
+                outputs = {"stdout": subprocess.PIPE, "stderr": descriptor}
+            with subprocess.Popen(
+                [RELAY, sys.executable, "-c", program], **outputs
+            ) as process:
+                try:
+                    ready = process.stderr if stream == 1 else process.stdout
+                    self.assertTrue(select.select([ready], [], [], 5)[0])
+                    self.assertEqual(ready.readline(), b"ready\n")
+                    # Let the relay reach the full output before signaling it.
+                    time.sleep(0.1)
+                    self.assertEqual(
+                        fcntl.fcntl(descriptor, fcntl.F_GETFL), flags
+                    )
+                    process.send_signal(signal.SIGTERM)
                     process.wait(timeout=5)
+                    self.assertEqual(process.returncode, 128 + signal.SIGTERM)
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait(timeout=5)
 
     def test_signal_reaches_child(self):
         """Check signal reaches child."""
-        program = (
-            "import time; print('ready'); time.sleep(60)"
-        )
+        program = "import time; print('ready'); time.sleep(60)"
         with subprocess.Popen(
             [
                 RELAY,

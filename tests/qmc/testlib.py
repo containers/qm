@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Small fixtures shared by the qmc regression tests."""
 
+from contextlib import contextmanager, ExitStack
 import json
+import os
 from pathlib import Path
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -58,3 +61,26 @@ class QmcTestCase(FixtureTestCase):
             capture_output=True,
             **kwargs,
         )
+
+
+@contextmanager
+def blocked_output(use_socket):
+    """Yield a full, blocking pipe or socket and close both ends afterward."""
+    with ExitStack() as cleanup:
+        if use_socket:
+            reader, writer = socket.socketpair()
+            cleanup.callback(reader.close)
+            cleanup.callback(writer.close)
+            descriptor = writer.fileno()
+        else:
+            reader, descriptor = os.pipe()
+            cleanup.callback(os.close, reader)
+            cleanup.callback(os.close, descriptor)
+        os.set_blocking(descriptor, False)
+        try:
+            while True:
+                os.write(descriptor, b"x" * 4096)
+        except BlockingIOError:
+            pass
+        os.set_blocking(descriptor, True)
+        yield descriptor
