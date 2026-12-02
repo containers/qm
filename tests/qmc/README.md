@@ -6,6 +6,12 @@ OCI preparation, lifecycle locking, inspection, command errors, signals and
 utility failures without a running QM instance or host network changes. Meson and RPM builds enable them
 by default; use `-Dtests=false` for a build without test fixtures.
 
+`testlib.py` provides temporary directories, command result assertions, launcher
+commands and the full pipe/socket fixture shared by the stream tests. The
+configuration and preparation suites group tests by behavior, with shared setup
+in fixture base classes. Helpers check command success before decoding JSON or
+reading a generated bundle, so failures report the launcher's diagnostic.
+
 The `network-policy` test uses the network fixture in private user, mount and
 network namespaces to check source validation for host-bound and forwarded
 packets, and to ensure QM masquerading leaves unrelated traffic unchanged. It

@@ -11,24 +11,24 @@ import pathlib
 import select
 import subprocess
 import sys
-import tempfile
 import time
 import unittest
+
+from testlib import QmcTestCase
 
 LAUNCHER = pathlib.Path(sys.argv[1]).resolve()
 SOURCE = pathlib.Path(sys.argv[2]).resolve()
 sys.argv = sys.argv[:1]
 
 
-class LifecycleTests(unittest.TestCase):
+class LifecycleTests(QmcTestCase):
     """Exercise concurrent commands without changing mounts or networking."""
+
+    launcher = LAUNCHER
 
     def setUp(self):
         """Create a private runtime and a minimal preparation configuration."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qm-lifecycle-")
-        self.addCleanup(self.temp.cleanup)
-        self.directory = pathlib.Path(self.temp.name)
-        self.runtime = self.directory / "runtime"
+        super().setUp()
         self.runtime.mkdir(mode=0o700)
         self.lock = self.runtime / ".lock"
         self.state = self.runtime / "state.json"
@@ -47,14 +47,7 @@ class LifecycleTests(unittest.TestCase):
     def start(self, command="cleanup", *args):
         """Start a command and arrange to stop it after failed assertions."""
         process = subprocess.Popen(
-            [
-                str(LAUNCHER),
-                command,
-                "--runtime-dir",
-                str(self.runtime),
-                "--verbose",
-                *args,
-            ],
+            self.command(command, "--verbose", *args),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -88,7 +81,7 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             process.communicate(timeout=0.1)
 
-    def assert_success(self, process):
+    def assert_completes(self, process):
         """Check the command completes once its lock is available."""
         stdout, stderr = process.communicate(timeout=5)
         self.assertEqual(process.returncode, 0, (stdout, stderr))
@@ -98,7 +91,7 @@ class LifecycleTests(unittest.TestCase):
         process = self.start(
             "launch", "--prepare-only", "--config", str(self.config)
         )
-        self.assert_success(process)
+        self.assert_completes(process)
 
     def test_cleanup_after_atomic_state_replacement(self):
         """Check cleanup uses current state after waiting for the lock."""
@@ -137,7 +130,7 @@ class LifecycleTests(unittest.TestCase):
                 self.assertTrue(self.state.exists())
                 self.assertTrue((new_bundle / "marker").exists())
             fcntl.flock(lifecycle, fcntl.LOCK_UN)
-            self.assert_success(process)
+            self.assert_completes(process)
         self.assertTrue((old_bundle / "marker").exists())
         self.assertFalse((new_bundle / "marker").exists())
         self.assertFalse(self.state.exists())
@@ -162,10 +155,10 @@ class LifecycleTests(unittest.TestCase):
             fcntl.flock(state_file, fcntl.LOCK_UN)
             fcntl.flock(lifecycle, fcntl.LOCK_UN)
             for process in processes:
-                self.assert_success(process)
+                self.assert_completes(process)
         self.assertEqual(list(self.runtime.iterdir()), [self.lock])
         self.assertEqual(self.lock.stat().st_ino, original.st_ino)
-        self.assert_success(self.start())
+        self.assert_completes(self.start())
         self.assertEqual(self.lock.stat().st_ino, original.st_ino)
 
     def test_prepare_waits_before_writing_bundle(self):
@@ -185,7 +178,7 @@ class LifecycleTests(unittest.TestCase):
             self.wait_for_lock(process)
             self.assertEqual(bundle.read_bytes(), before)
             fcntl.flock(lifecycle, fcntl.LOCK_UN)
-            self.assert_success(process)
+            self.assert_completes(process)
         self.assertEqual(
             json.loads(bundle.read_text())["hostname"], "replacement"
         )
@@ -213,12 +206,12 @@ class LifecycleTests(unittest.TestCase):
                     self.assertNotEqual(process.returncode, 0)
                     self.assertIn(b"cleanup state already exists", stderr)
                 else:
-                    self.assert_success(process)
+                    self.assert_completes(process)
 
     def test_cleanup_without_runtime(self):
         """Cleanup does not create a missing runtime just to lock it."""
         self.runtime.rmdir()
-        self.assert_success(self.start())
+        self.assert_completes(self.start())
         self.assertFalse(self.runtime.exists())
 
 

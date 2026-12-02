@@ -10,23 +10,23 @@ import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from testlib import QmcTestCase
 
 LAUNCHER = pathlib.Path(sys.argv[1]).resolve()
 PRIVATE_CRUN = os.environ.get("QM_TEST_PRIVATE_CRUN") == "1"
 sys.argv = sys.argv[:1]
 
 
-class ExecTests(unittest.TestCase):
+class ExecTests(QmcTestCase):
     """Check exec dispatch without modifying an existing runtime."""
+
+    launcher = LAUNCHER
 
     def setUp(self):
         """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qm-exec-")
-        self.addCleanup(self.temp.cleanup)
-        self.directory = pathlib.Path(self.temp.name)
-        self.runtime = self.directory / "runtime"
+        super().setUp()
         state = self.runtime / "crun/qm"
         state.mkdir(parents=True)
         for path in (
@@ -53,16 +53,6 @@ class ExecTests(unittest.TestCase):
                 subprocess.run, ["umount", "/usr/bin/crun"], check=True
             )
 
-    def command(self, command, *args):
-        """Build a launcher command for the test runtime."""
-        return [
-            str(LAUNCHER),
-            command,
-            "--runtime-dir",
-            str(self.runtime),
-            *args,
-        ]
-
     @unittest.skipUnless(
         PRIVATE_CRUN, "requires the smoke test's private crun mount"
     )
@@ -82,11 +72,11 @@ class ExecTests(unittest.TestCase):
         ]
         for options in ([], ["-i"], ["--interactive"]):
             with self.subTest(options=options):
-                result = subprocess.run(
-                    self.command("exec", *options, *arguments),
+                result = self.qmc(
+                    "exec",
+                    *options,
+                    *arguments,
                     input="piped input\n",
-                    text=True,
-                    capture_output=True,
                     timeout=5,
                 )
                 self.assertEqual(result.returncode, 23, result.stderr)
@@ -143,12 +133,7 @@ class ExecTests(unittest.TestCase):
     )
     def test_exec_separator(self):
         """Check exec separator."""
-        result = subprocess.run(
-            self.command("exec", "--", "/bin/true"),
-            input="",
-            text=True,
-            capture_output=True,
-        )
+        result = self.qmc("exec", "--", "/bin/true", input="")
         self.assertEqual(result.returncode, 23, result.stderr)
         self.assertEqual(
             json.loads(result.stdout)["argv"][-2:], ["qm", "/bin/true"]
@@ -167,19 +152,17 @@ class ExecTests(unittest.TestCase):
             capture_output=True,
             env=environment,
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertFalse((self.runtime / "netns").exists())
         (self.runtime / "netns").touch()
         (self.runtime / "state.json").write_text(
             json.dumps({"version": 1, "netns": str(self.runtime / "netns")})
         )
-        result = subprocess.run(
-            self.command("cleanup"),
-            text=True,
-            capture_output=True,
+        result = self.qmc(
+            "cleanup",
             env={**environment, "RUNTIME_DIRECTORY": "/wrong-runtime"},
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertFalse((self.runtime / "netns").exists())
 
     def test_invalid_command_arguments(self):
@@ -196,18 +179,15 @@ class ExecTests(unittest.TestCase):
         ]
         for arguments, message in cases:
             with self.subTest(arguments=arguments):
-                result = subprocess.run(
-                    self.command(*arguments), text=True, capture_output=True
-                )
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(message, result.stderr)
+                result = self.qmc(*arguments)
+                self.assert_failure(result, message)
 
     def test_help_and_missing_command(self):
         """Check help and missing command."""
         result = subprocess.run(
             [str(LAUNCHER), "--help"], text=True, capture_output=True
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         for command in ("exec", "inspect", "signal"):
             self.assertIn(f"\n  {command} ", result.stdout)
         for internal in ("launch", "cleanup", "update-resolv-conf"):
@@ -218,8 +198,7 @@ class ExecTests(unittest.TestCase):
         result = subprocess.run(
             [str(LAUNCHER)], text=True, capture_output=True
         )
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("Usage: qmc", result.stderr)
+        self.assert_failure(result, "Usage: qmc", status=2)
 
     def test_command_help(self):
         """Check command help."""
@@ -239,7 +218,7 @@ class ExecTests(unittest.TestCase):
                     text=True,
                     capture_output=True,
                 )
-                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_success(result)
                 self.assertTrue(
                     result.stdout.startswith(f"Usage: qmc {command} [OPTIONS]")
                 )
@@ -271,12 +250,8 @@ class ExecTests(unittest.TestCase):
                 options.extend(["--interactive", "--tty"])
             for option in options:
                 with self.subTest(command=command, option=option):
-                    result = subprocess.run(
-                        self.command(command, option),
-                        text=True,
-                        capture_output=True,
-                    )
-                    self.assertEqual(result.returncode, 2)
+                    result = self.qmc(command, option)
+                    self.assert_failure(result, status=2)
                     self.assertEqual(result.stdout, "")
                     self.assertIn(
                         f"unrecognized option '{option}'", result.stderr
@@ -291,11 +266,8 @@ class ExecTests(unittest.TestCase):
     def test_exec_missing_crun_preserves_state(self):
         """Check exec missing crun preserves state."""
         self.crun.write_text("#!/missing-interpreter\n")
-        result = subprocess.run(
-            self.command("exec", "/bin/bash"), text=True, capture_output=True
-        )
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("exec /usr/bin/crun", result.stderr)
+        result = self.qmc("exec", "/bin/bash")
+        self.assert_failure(result, "exec /usr/bin/crun", status=1)
         self.assertTrue((self.runtime / "netns").exists())
         self.assertTrue((self.runtime / "crun/qm/status").exists())
 

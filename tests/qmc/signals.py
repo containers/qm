@@ -9,41 +9,26 @@ import pathlib
 import stat
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from testlib import QmcTestCase
 
 LAUNCHER = pathlib.Path(sys.argv.pop(1)).resolve()
 
 
-class SignalTests(unittest.TestCase):
+class SignalTests(QmcTestCase):
     """Check signal publication, persistence and removal."""
 
-    def setUp(self):
-        """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qmc-signals-")
-        self.addCleanup(self.temp.cleanup)
-        self.runtime = pathlib.Path(self.temp.name) / "runtime"
+    launcher = LAUNCHER
 
     def signal(self, *args, env=None, umask=-1):
-        """Signal."""
-        return subprocess.run(
-            [
-                str(LAUNCHER),
-                "signal",
-                "--runtime-dir",
-                str(self.runtime),
-                *args,
-            ],
-            text=True,
-            capture_output=True,
-            env=env,
-            umask=umask,
-        )
+        """Publish or clear a signal in the test runtime."""
+        return self.qmc("signal", *args, env=env, umask=umask)
 
     def test_signal_before_startup_is_readable_and_idempotent(self):
         """Check signal before startup is readable and idempotent."""
         result = self.signal("network-ready", umask=0o077)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         marker = self.runtime / "signals/network-ready"
         original = marker.stat()
         self.assertEqual(marker.read_bytes(), b"")
@@ -51,20 +36,20 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(marker.parent.stat().st_mode), 0o755)
         self.assertEqual(stat.S_IMODE(self.runtime.stat().st_mode), 0o700)
         result = self.signal("network-ready")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertEqual(marker.stat(), original)
         self.assertEqual(list(marker.parent.iterdir()), [marker])
 
     def test_clear_is_idempotent_and_does_not_create_runtime(self):
         """Check clear is idempotent and does not create runtime."""
         result = self.signal("--clear", "network-ready")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertFalse(self.runtime.exists())
         result = self.signal("network-ready")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         for _ in range(2):
             result = self.signal("--clear", "network-ready")
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assert_success(result)
             self.assertEqual(list((self.runtime / "signals").iterdir()), [])
 
     def test_signals_do_not_read_launch_configuration_or_state(self):
@@ -73,7 +58,7 @@ class SignalTests(unittest.TestCase):
         for name in ("config.json", "state.json"):
             (self.runtime / name).write_text("invalid configuration\n")
         result = self.signal("network-ready")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         for name in ("config.json", "state.json"):
             self.assertEqual(
                 (self.runtime / name).read_text(), "invalid configuration\n"
@@ -96,13 +81,13 @@ class SignalTests(unittest.TestCase):
         ):
             with self.subTest(name=name):
                 result = self.signal("--", name)
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("invalid signal name", result.stderr)
+                self.assert_failure(result, "invalid signal name", status=2)
                 self.assertFalse(self.runtime.exists())
         for args in ((), ("one", "two")):
             result = self.signal(*args)
-            self.assertEqual(result.returncode, 2, result.stderr)
-            self.assertIn("signal requires exactly one name", result.stderr)
+            self.assert_failure(
+                result, "signal requires exactly one name", status=2
+            )
 
     def test_symlinks_are_not_followed(self):
         """Check symlinks are not followed."""
@@ -110,7 +95,7 @@ class SignalTests(unittest.TestCase):
         signals = self.runtime / "signals"
         signals.symlink_to(self.temp.name)
         result = self.signal("network-ready")
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_failure(result)
         self.assertFalse(
             (pathlib.Path(self.temp.name) / "network-ready").exists()
         )
@@ -120,10 +105,10 @@ class SignalTests(unittest.TestCase):
         target.write_text("keep\n")
         (signals / "network-ready").symlink_to(target)
         result = self.signal("network-ready")
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_failure(result)
         self.assertEqual(target.read_text(), "keep\n")
         result = self.signal("--clear", "network-ready")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertEqual(target.read_text(), "keep\n")
 
     def test_runtime_directory_environment_and_override(self):
@@ -135,11 +120,11 @@ class SignalTests(unittest.TestCase):
             capture_output=True,
             env=environment,
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         result = self.signal(
             "second-signal", env={**environment, "RUNTIME_DIRECTORY": "/wrong"}
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertEqual(
             sorted(path.name for path in (self.runtime / "signals").iterdir()),
             ["network-ready", "second-signal"],

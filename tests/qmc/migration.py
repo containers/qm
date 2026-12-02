@@ -3,23 +3,23 @@
 
 from pathlib import Path
 import subprocess
-import tempfile
 import unittest
+
+from testlib import FixtureTestCase
 
 SOURCE = Path(__file__).resolve().parents[2]
 
 
-class MigrationTests(unittest.TestCase):
+class MigrationTests(FixtureTestCase):
     """Check detection of retired outer Quadlet configuration."""
 
     def setUp(self):
         """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qm-migration-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        super().setUp()
+        self.root = self.directory
 
     def check(self):
-        """Check."""
+        """Check for legacy configuration in the test's directory tree."""
         return subprocess.run(
             [str(SOURCE / "tools/check-config-migration"), str(self.root)],
             capture_output=True,
@@ -31,25 +31,20 @@ class MigrationTests(unittest.TestCase):
         (self.root / "etc/containers/systemd/qm.container.d").mkdir(
             parents=True
         )
-        self.assertEqual(self.check().returncode, 0)
+        self.assert_success(self.check())
 
     def test_old_admin_and_vendor_overrides_are_preserved(self):
         """Check old admin and vendor overrides are preserved."""
         for base in ("etc", "run", "usr/lib", "usr/share"):
             with self.subTest(base=base):
-                path = (
-                    (
-                        self.root / (
-                            base
-                        )
-                    ) / "containers/systemd/qm.container.d/devices.conf"
-                )
+                directory = self.root / base / "containers/systemd"
+                path = directory / "qm.container.d/devices.conf"
                 path.parent.mkdir(parents=True)
                 path.write_text("[Container]\nAddDevice=/dev/kvm\n")
                 result = self.check()
-                self.assertEqual(result.returncode, 1)
-                self.assertIn(str(path), result.stderr)
-                self.assertIn("/etc/qmc.conf.d", result.stderr)
+                self.assert_failure(
+                    result, str(path), "/etc/qmc.conf.d", status=1
+                )
                 self.assertEqual(
                     path.read_text(), "[Container]\nAddDevice=/dev/kvm\n"
                 )
@@ -60,7 +55,7 @@ class MigrationTests(unittest.TestCase):
         path = self.root / "etc/containers/systemd/qm.container"
         path.parent.mkdir(parents=True)
         path.touch()
-        self.assertEqual(self.check().returncode, 1)
+        self.assert_failure(self.check(), status=1)
 
     def test_application_quadlets_and_backup_files(self):
         """Check application quadlets and backup files."""
@@ -72,7 +67,7 @@ class MigrationTests(unittest.TestCase):
         )
         backup.parent.mkdir(parents=True)
         backup.touch()
-        self.assertEqual(self.check().returncode, 0)
+        self.assert_success(self.check())
 
 
 unittest.main()

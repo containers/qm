@@ -6,21 +6,21 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from testlib import FixtureTestCase
 
 QMC = str(Path(sys.argv.pop(1)).resolve())
 SOURCE = Path(__file__).resolve().parents[2]
 
 
-class SetupTests(unittest.TestCase):
+class SetupTests(FixtureTestCase):
     """Check setup paths and removal with isolated host commands."""
 
     def setUp(self):
         """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qm-setup-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        super().setUp()
+        self.root = self.directory
         self.paths = [self.root / name for name in ("rootfs", "etc", "var")]
         self.settings = {
             "rootfs": str(self.paths[0]),
@@ -60,7 +60,7 @@ findmnt() { :; }
         result = self.run_functions(
             "read_qmc_paths; write_qmc_configuration; write_qmc_configuration"
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         settings = json.loads(
             (self.root / "config/50-qm-setup.conf").read_text()
         )
@@ -79,7 +79,7 @@ findmnt() { :; }
             path.mkdir()
             (path / "marker").touch()
         result = self.run_functions("remove_qm_rootfs")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertTrue(self.root.is_dir())
         self.assertTrue(self.config.is_file())
         self.assertTrue(all(not path.exists() for path in self.paths))
@@ -91,31 +91,30 @@ findmnt() { :; }
         result = self.run_functions(
             'printf broken > "$TEST_CONFIG"; remove_qm_rootfs'
         )
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_failure(result)
         self.assertTrue(marker.is_dir())
 
     def test_removed_mount_prevents_removal(self):
         """Check removed mount prevents removal."""
         self.settings["mounts"].append({"destination": "/etc", "remove": True})
         result = self.run_functions("remove_qm_rootfs")
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_failure(result)
 
     def test_system_directory_is_rejected(self):
         """Check system directory is rejected."""
         self.settings["rootfs"] = "/usr/lib"
         result = self.run_functions("remove_qm_rootfs")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Refusing", result.stderr)
+        self.assert_failure(result, "Refusing")
 
     def test_skip_systemctl_needs_no_quadlet_generator(self):
         """Check skip systemctl needs no quadlet generator."""
         result = self.run_functions(
             (
-                'root_check() { :; }; install() { write_qmc_configuration; }; '
-                'main --skip-systemctl'
+                "root_check() { :; }; install() { write_qmc_configuration; }; "
+                "main --skip-systemctl"
             )
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
         self.assertTrue((self.root / "config/50-qm-setup.conf").exists())
         enabled = self.root / "service/default.target.wants/qm.service"
         self.assertTrue(enabled.is_symlink())

@@ -5,13 +5,14 @@ import fcntl
 import os
 from pathlib import Path
 import select
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import tty
 import unittest
+
+from testlib import blocked_output
 
 RELAY = sys.argv.pop(1)
 INIT = """
@@ -69,8 +70,13 @@ class ConsoleTests(unittest.TestCase):
             tty.setraw(slave)
             init = subprocess.Popen(
                 [
-                    sys.executable, "-c", INIT, path,
-                    str(master), str(slave), mode,
+                    sys.executable,
+                    "-c",
+                    INIT,
+                    path,
+                    str(master),
+                    str(slave),
+                    mode,
                 ],
                 pass_fds=(master, slave),
                 stdout=subprocess.DEVNULL,
@@ -107,10 +113,15 @@ class ConsoleTests(unittest.TestCase):
                 output = bytearray()
                 deadline = time.monotonic() + 5
                 while len(output) < len(expected):
-                    self.assertTrue(select.select(
-                        [master], [], [],
-                        max(0, deadline - time.monotonic()),
-                    )[0], "output did not reach the original PTY")
+                    self.assertTrue(
+                        select.select(
+                            [master],
+                            [],
+                            [],
+                            max(0, deadline - time.monotonic()),
+                        )[0],
+                        "output did not reach the original PTY",
+                    )
                     chunk = os.read(master, 65536)
                     self.assertTrue(chunk)
                     output.extend(chunk)
@@ -143,32 +154,17 @@ class ConsoleTests(unittest.TestCase):
 
     def check_blocked_output(self, use_socket):
         """Queue PTY data before killing init with a full sink."""
-        if use_socket:
-            reader, writer = socket.socketpair()
-            self.addCleanup(reader.close)
-            self.addCleanup(writer.close)
-            descriptor = writer.fileno()
-        else:
-            reader, descriptor = os.pipe()
-            self.addCleanup(os.close, reader)
-            self.addCleanup(os.close, descriptor)
-        os.set_blocking(descriptor, False)
-        try:
-            while True:
-                os.write(descriptor, b"x" * 4096)
-        except BlockingIOError:
-            pass
-        os.set_blocking(descriptor, True)
-        flags = fcntl.fcntl(descriptor, fcntl.F_GETFL)
-        # Init acknowledges readiness only after queuing PTY output.
-        relay, init = self.start_console(descriptor, "flood")
-        self.assertIsNone(relay.poll())
-        self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL), flags)
-        init.terminate()
-        init.wait(timeout=5)
-        relay.wait(timeout=3)
-        self.assertEqual(relay.returncode, 0, relay.stderr.read())
-        self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL), flags)
+        with blocked_output(use_socket) as descriptor:
+            flags = fcntl.fcntl(descriptor, fcntl.F_GETFL)
+            # Init acknowledges readiness only after queuing PTY output.
+            relay, init = self.start_console(descriptor, "flood")
+            self.assertIsNone(relay.poll())
+            self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL), flags)
+            init.terminate()
+            init.wait(timeout=5)
+            relay.wait(timeout=3)
+            self.assertEqual(relay.returncode, 0, relay.stderr.read())
+            self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL), flags)
 
 
 unittest.main()

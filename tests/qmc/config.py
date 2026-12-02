@@ -9,8 +9,9 @@ import os
 import pathlib
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from testlib import FixtureTestCase
 
 LOADER = pathlib.Path(sys.argv.pop(1)).resolve()
 DATA_DIR = sys.argv.pop(1)
@@ -31,14 +32,12 @@ DEFAULTS = {
 }
 
 
-class ConfigTests(unittest.TestCase):
-    """Check configuration precedence, validation and OCI policy."""
+class ConfigFixture(FixtureTestCase):
+    """Build isolated inputs for the test groups below."""
 
     def setUp(self):
         """Create an isolated fixture for each test."""
-        self.temp = tempfile.TemporaryDirectory(prefix="qmc-config-")
-        self.addCleanup(self.temp.cleanup)
-        self.directory = pathlib.Path(self.temp.name)
+        super().setUp()
         self.vendor = self.directory / "usr"
         self.admin = self.directory / "etc"
 
@@ -62,6 +61,10 @@ class ConfigTests(unittest.TestCase):
             text=True,
             capture_output=True,
         )
+
+
+class LayerTests(ConfigFixture):
+    """Check configuration layer precedence and file errors."""
 
     def test_layer_precedence_and_sorting(self):
         """Check layer precedence and sorting."""
@@ -110,9 +113,8 @@ class ConfigTests(unittest.TestCase):
             (early, "vendor"),
             (main, None),
         ]:
-            result = self.load()
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout), expected)
+            output = self.json_output(self.load())
+            self.assertEqual(output, expected)
             path.unlink()
             if path == admin_late:
                 expected["verbose"] = True
@@ -127,27 +129,22 @@ class ConfigTests(unittest.TestCase):
 
     def test_missing_main_files_and_directories(self):
         """Check missing main files and directories."""
-        self.assertEqual(json.loads(self.load().stdout), DEFAULTS)
+        self.assertEqual(self.json_output(self.load()), DEFAULTS)
         self.write(self.admin, "qmc.conf.d/20-only.conf", {"hostname": "only"})
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout), {**DEFAULTS, "hostname": "only"}
-        )
+        output = self.json_output(self.load())
+        self.assertEqual(output, {**DEFAULTS, "hostname": "only"})
 
     def test_read_only_can_be_overridden_in_both_directions(self):
         """Later layers can enable writes or restore a read-only rootfs."""
         self.write(self.vendor, "qmc.conf", {"read-only": True})
         self.write(self.admin, "qmc.conf", {"read-only": False})
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(json.loads(result.stdout)["read-only"])
+        output = self.json_output(self.load())
+        self.assertFalse(output["read-only"])
         self.write(
             self.admin, "qmc.conf.d/90-read-only.conf", {"read-only": True}
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(json.loads(result.stdout)["read-only"])
+        output = self.json_output(self.load())
+        self.assertTrue(output["read-only"])
 
     def test_explicit_file_replaces_standard_layers(self):
         """Check explicit file replaces standard layers."""
@@ -158,13 +155,10 @@ class ConfigTests(unittest.TestCase):
         filename = self.write(
             self.directory, "standalone.conf", {"hostname": "standalone"}
         )
-        result = self.load(filename)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout), {**DEFAULTS, "hostname": "standalone"}
-        )
+        output = self.json_output(self.load(filename))
+        self.assertEqual(output, {**DEFAULTS, "hostname": "standalone"})
         filename.unlink()
-        self.assertNotEqual(self.load(filename).returncode, 0)
+        self.assert_failure(self.load(filename))
 
     def test_invalid_files_are_reported_even_if_overridden(self):
         """Check invalid files are reported even if overridden."""
@@ -203,8 +197,24 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(contents=contents):
                 path.write_text(contents)
                 result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(str(path), result.stderr)
+                self.assert_failure(result, str(path))
+
+    def test_read_and_scan_errors_are_not_ignored(self):
+        """Check read and scan errors are not ignored."""
+        self.vendor.mkdir()
+        path = self.vendor / "qmc.conf"
+        path.mkdir()
+        result = self.load()
+        self.assert_failure(result, str(path))
+        path.rmdir()
+        path = self.vendor / "qmc.conf.d"
+        path.write_text("not a directory")
+        result = self.load()
+        self.assert_failure(result, str(path))
+
+
+class NetworkConfigTests(ConfigFixture):
+    """Check network settings and published port validation."""
 
     def test_network_settings_merge_before_subnet_validation(self):
         """Check network settings merge before subnet validation."""
@@ -214,10 +224,9 @@ class ConfigTests(unittest.TestCase):
             "qmc.conf.d/50-network.conf",
             {"gateway": "172.30.20.1", "prefix-length": 28},
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.json_output(self.load())
         self.assertEqual(
-            json.loads(result.stdout),
+            output,
             {
                 **DEFAULTS,
                 "ip": "172.30.20.2",
@@ -248,8 +257,7 @@ class ConfigTests(unittest.TestCase):
         self.write(
             self.admin, "qmc.conf.d/90-empty.conf", {"publish-ports": []}
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.json_output(self.load())
         ports = [
             "8080:80/tcp",
             "127.0.0.1:5353:53/udp",
@@ -258,13 +266,10 @@ class ConfigTests(unittest.TestCase):
             "9999:9999/sctp",
             "1:65535/tcp",
         ]
-        self.assertEqual(json.loads(result.stdout)["publish-ports"], ports)
-        filename = self.write(
-            self.directory, "roundtrip.conf", json.loads(result.stdout)
-        )
-        again = self.load(filename)
-        self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertEqual(json.loads(again.stdout), json.loads(result.stdout))
+        self.assertEqual(output["publish-ports"], ports)
+        filename = self.write(self.directory, "roundtrip.conf", output)
+        again = self.json_output(self.load(filename))
+        self.assertEqual(again, output)
 
     def test_invalid_published_ports(self):
         """Reject malformed addresses, ports, protocols and unequal ranges."""
@@ -311,9 +316,7 @@ class ConfigTests(unittest.TestCase):
                     self.vendor, "qmc.conf", {"publish-ports": value}
                 )
                 result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(str(path), result.stderr)
-                self.assertIn("publish-ports", result.stderr)
+                self.assert_failure(result, str(path), "publish-ports")
 
     def test_published_port_conflicts(self):
         """Reject overlapping bindings across layers in either order."""
@@ -332,9 +335,7 @@ class ConfigTests(unittest.TestCase):
                     self.admin, "qmc.conf", {"publish-ports": [later]}
                 )
                 result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(str(path), result.stderr)
-                self.assertIn("conflicts", result.stderr)
+                self.assert_failure(result, str(path), "conflicts")
 
     def test_published_ports_allow_distinct_addresses_and_protocols(self):
         """Allow one port on distinct addresses or transport protocols."""
@@ -352,7 +353,39 @@ class ConfigTests(unittest.TestCase):
             },
         )
         result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_success(result)
+
+    def test_network_addresses_must_be_usable_peers(self):
+        """Check network addresses must be usable peers."""
+        for settings in (
+            {"ip": "10.90.0.1"},
+            {"gateway": "10.91.0.1"},
+            {"ip": "10.90.0.0"},
+            {"gateway": "10.90.0.255"},
+        ):
+            with self.subTest(settings=settings):
+                self.write(self.admin, "qmc.conf", settings)
+                result = self.load()
+                self.assert_failure(result, "ip and gateway")
+        self.write(
+            self.admin,
+            "qmc.conf",
+            {"ip": "192.0.2.2", "gateway": "192.0.2.3", "prefix-length": 31},
+        )
+        output = self.json_output(self.load())
+        self.assertEqual(
+            output,
+            {
+                **DEFAULTS,
+                "ip": "192.0.2.2",
+                "gateway": "192.0.2.3",
+                "prefix-length": 31,
+            },
+        )
+
+
+class CollectionTests(ConfigFixture):
+    """Check ordered collection operations across layers."""
 
     def test_collection_operations_accumulate_across_layers(self):
         """Check collection operations accumulate across layers."""
@@ -392,9 +425,7 @@ class ConfigTests(unittest.TestCase):
                 "mounts": [{"destination": "/shared", "remove": True}],
             },
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        loaded = json.loads(result.stdout)
+        loaded = self.json_output(self.load())
         self.assertEqual(loaded["memory-max"], "infinity")
         self.assertEqual(
             loaded["mounts"],
@@ -427,9 +458,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(loaded["unmask"], ["/proc/keys", "/proc/sys"])
 
         filename = self.write(self.directory, "merged.conf", loaded)
-        reloaded = self.load(filename)
-        self.assertEqual(reloaded.returncode, 0, reloaded.stderr)
-        self.assertEqual(json.loads(reloaded.stdout), loaded)
+        reloaded = self.json_output(self.load(filename))
+        self.assertEqual(reloaded, loaded)
 
     def test_collections_survive_growth_and_layer_release(self):
         """Check collections survive growth and layer release."""
@@ -440,6 +470,7 @@ class ConfigTests(unittest.TestCase):
         ]
         mounts[0]["options"] = options
         mounts[-1]["options"] = []
+        capabilities = [{"name": "chown"}, {"name": "sys_resource"}] * 10
         unmask = [f"/proc/test-{i}" for i in range(40)]
         for root, start in [(self.vendor, 0), (self.admin, 20)]:
             self.write(
@@ -447,17 +478,12 @@ class ConfigTests(unittest.TestCase):
                 "qmc.conf",
                 {
                     "mounts": mounts[start:start + 20],
-                    "capabilities": [
-                        {"name": "chown"},
-                        {"name": "sys_resource"},
-                    ] * 10,
+                    "capabilities": capabilities,
                     "unmask": unmask[start:start + 20],
                 },
             )
 
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        loaded = json.loads(result.stdout)
+        loaded = self.json_output(self.load())
         self.assertEqual(loaded["mounts"], mounts)
         self.assertEqual(
             loaded["capabilities"],
@@ -492,10 +518,9 @@ class ConfigTests(unittest.TestCase):
             "qmc.conf.d/90-seat.conf",
             {"devices": [{"seat": "seat0"}]},
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.json_output(self.load())
         self.assertEqual(
-            json.loads(result.stdout)["devices"],
+            output["devices"],
             [
                 {"seat": "seat0", "optional": True},
                 {"seat": "seat1"},
@@ -519,9 +544,7 @@ class ConfigTests(unittest.TestCase):
                 ],
             },
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        loaded = json.loads(result.stdout)
+        loaded = self.json_output(self.load())
         self.assertEqual(
             loaded["mounts"], [{"source": "/host", "destination": "/shared"}]
         )
@@ -532,6 +555,10 @@ class ConfigTests(unittest.TestCase):
             loaded["capabilities"],
             [{"name": "CAP_CHOWN", "remove": True}, {"name": "CAP_CHOWN"}],
         )
+
+
+class OciPolicyTests(ConfigFixture):
+    """Check merged configuration and OCI policy serialization."""
 
     def test_policy_is_generated_from_merged_lists(self):
         """Check policy is generated from merged lists."""
@@ -571,9 +598,7 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(vendor=vendor):
                 self.write(self.vendor, "qmc.conf", vendor)
                 self.write(self.admin, "qmc.conf.d/50-policy.conf", admin)
-                result = self.load(oci=base)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                policy = json.loads(result.stdout)
+                policy = self.json_output(self.load(oci=base))
                 self.assertEqual(policy["mounts"], [])
                 self.assertEqual(
                     [d["path"] for d in policy["linux"]["devices"]],
@@ -593,22 +618,15 @@ class ConfigTests(unittest.TestCase):
                     },
                 )
 
-                merged = self.load()
-                self.assertEqual(merged.returncode, 0, merged.stderr)
-                filename = self.write(
-                    self.directory, "merged.conf", json.loads(merged.stdout)
-                )
-                reloaded = self.load(filename, oci=base)
-                self.assertEqual(reloaded.returncode, 0, reloaded.stderr)
-                self.assertEqual(json.loads(reloaded.stdout), policy)
+                merged = self.json_output(self.load())
+                filename = self.write(self.directory, "merged.conf", merged)
+                reloaded = self.json_output(self.load(filename, oci=base))
+                self.assertEqual(reloaded, policy)
 
     def test_all_capabilities_remain_selectors_across_layers_and_round_trip(
         self,
     ):
-        """Check the expected regression behavior.
-
-        Check all capabilities remain selectors across layers and round trip.
-        """
+        """Preserve capability selectors across layers and serialization."""
         self.write(
             self.vendor, "qmc.conf", {"capabilities": [{"name": "AlL"}]}
         )
@@ -627,9 +645,7 @@ class ConfigTests(unittest.TestCase):
             "qmc.conf.d/90-local.conf",
             {"capabilities": [{"name": "sys_resource", "remove": False}]},
         )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        merged = json.loads(result.stdout)
+        merged = self.json_output(self.load())
         self.assertEqual(
             merged["capabilities"],
             [
@@ -645,9 +661,7 @@ class ConfigTests(unittest.TestCase):
             "base.json",
             {"mounts": [], "linux": {}, "process": {}},
         )
-        result = self.load(oci=base)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        policy = json.loads(result.stdout)
+        policy = self.json_output(self.load(oci=base))
         caps = policy["process"]["capabilities"]
         self.assertEqual(set(caps), {"bounding", "effective", "permitted"})
         for values in caps.values():
@@ -656,9 +670,8 @@ class ConfigTests(unittest.TestCase):
             self.assertNotIn("CAP_SYS_BOOT", values)
 
         filename = self.write(self.directory, "merged.conf", merged)
-        reloaded = self.load(filename, oci=base)
-        self.assertEqual(reloaded.returncode, 0, reloaded.stderr)
-        self.assertEqual(json.loads(reloaded.stdout), policy)
+        reloaded = self.json_output(self.load(filename, oci=base))
+        self.assertEqual(reloaded, policy)
 
     def test_all_capabilities_add_and_remove_base_sets(self):
         """Check all capabilities add and remove base sets."""
@@ -684,9 +697,8 @@ class ConfigTests(unittest.TestCase):
                 filename = self.write(
                     self.directory, "qmc.conf", {"capabilities": operations}
                 )
-                result = self.load(filename, oci=base)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                caps = json.loads(result.stdout)["process"]["capabilities"]
+                output = self.json_output(self.load(filename, oci=base))
+                caps = output["process"]["capabilities"]
                 self.assertEqual(set(caps), set(sets))
                 for name, values in caps.items():
                     if adding and name in sets[:3]:
@@ -699,6 +711,10 @@ class ConfigTests(unittest.TestCase):
                             values,
                             ["CAP_CHOWN", "CAP_FUTURE"] if adding else [],
                         )
+
+
+class ValidationTests(ConfigFixture):
+    """Check field validation and canonical values."""
 
     def test_nested_errors_identify_the_field_and_array_index(self):
         """Check nested errors identify the field and array index."""
@@ -824,9 +840,7 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(settings=settings):
                 path = self.write(self.vendor, "qmc.conf", settings)
                 result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(str(path), result.stderr)
-                self.assertIn(error, result.stderr)
+                self.assert_failure(result, str(path), error)
 
     def test_memory_sizes(self):
         """Check memory sizes."""
@@ -842,11 +856,8 @@ class ConfigTests(unittest.TestCase):
         ]:
             with self.subTest(value=value):
                 self.write(self.admin, "qmc.conf", {"memory-max": value})
-                result = self.load()
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(
-                    json.loads(result.stdout)["memory-max"], expected
-                )
+                output = self.json_output(self.load())
+                self.assertEqual(output["memory-max"], expected)
 
     def test_paths_are_canonicalized(self):
         """Check paths are canonicalized."""
@@ -876,9 +887,7 @@ class ConfigTests(unittest.TestCase):
             {"mounts": [{"destination": "/shared/child/..", "remove": True}]},
         )
 
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        loaded = json.loads(result.stdout)
+        loaded = self.json_output(self.load())
         for key, value in paths.items():
             self.assertEqual(loaded[key], value)
         self.assertEqual(
@@ -1019,53 +1028,7 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(settings=settings):
                 path.write_text(json.dumps(settings))
                 result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(str(path), result.stderr)
-
-    def test_network_addresses_must_be_usable_peers(self):
-        """Check network addresses must be usable peers."""
-        for settings in (
-            {"ip": "10.90.0.1"},
-            {"gateway": "10.91.0.1"},
-            {"ip": "10.90.0.0"},
-            {"gateway": "10.90.0.255"},
-        ):
-            with self.subTest(settings=settings):
-                self.write(self.admin, "qmc.conf", settings)
-                result = self.load()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("ip and gateway", result.stderr)
-        self.write(
-            self.admin,
-            "qmc.conf",
-            {"ip": "192.0.2.2", "gateway": "192.0.2.3", "prefix-length": 31},
-        )
-        result = self.load()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout),
-            {
-                **DEFAULTS,
-                "ip": "192.0.2.2",
-                "gateway": "192.0.2.3",
-                "prefix-length": 31,
-            },
-        )
-
-    def test_read_and_scan_errors_are_not_ignored(self):
-        """Check read and scan errors are not ignored."""
-        self.vendor.mkdir()
-        path = self.vendor / "qmc.conf"
-        path.mkdir()
-        result = self.load()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(str(path), result.stderr)
-        path.rmdir()
-        path = self.vendor / "qmc.conf.d"
-        path.write_text("not a directory")
-        result = self.load()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(str(path), result.stderr)
+                self.assert_failure(result, str(path))
 
 
 unittest.main()
