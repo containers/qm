@@ -25,11 +25,14 @@ class UserNamespaceTests(unittest.TestCase):
             (
                 'root:x:0:0:Root:/root:/bin/bash\n'
                 'app:x:1000:1000:App:/home/app:/bin/sh\n'
+                'nobody:x:65534:65534:Unprivileged user:/:/sbin/nologin\n'
             )
         )
-        (self.root / "qm/etc/group").write_text("root:x:0:\napp:x:1000:\n")
+        (self.root / "qm/etc/group").write_text(
+            "root:x:0:\napp:x:1000:\nnobody:x:65534:\n"
+        )
         for name in ("subuid", "subgid"):
-            (self.root / "etc" / name).write_text("other:100000:65536\n")
+            (self.root / "etc" / name).write_text("other:200000:65536\n")
 
     def run_functions(self, commands):
         """Run script functions with isolated storage and host commands."""
@@ -41,7 +44,7 @@ usermod() {
     printf 'usermod %s\n' "$*" >> "$TEST_ROOT/calls"
     local file=subuid
     [ "$2" != --add-subgids ] || file=subgid
-    printf 'qm_root:1000000000:1500000000\n' >> "$TEST_ROOT/etc/$file"
+    printf 'qm_root:65536:65536\n' >> "$TEST_ROOT/etc/$file"
 }
 """ + commands
         return subprocess.run(
@@ -59,13 +62,14 @@ usermod() {
         self.assertEqual(
             json.loads(config.read_text()), {"userns": "required"}
         )
-        self.assertIn(
-            "qm_app      1000001000:1000001000",
-            (self.root / "etc/sysusers.d/qm-sysusers.conf").read_text(),
-        )
+        accounts = (self.root / "etc/sysusers.d/qm-sysusers.conf").read_text()
+        self.assertIn("qm_root      65536:65536", accounts)
+        self.assertIn("qm_app      66536:66536", accounts)
+        self.assertIn("qm_nobody      131070:131070", accounts)
+        self.assertIn("g     qm_nobody     131070", accounts)
         calls = (self.root / "calls").read_text()
         self.assertEqual(calls.count("usermod"), 2)
-        self.assertIn("1000000000-2499999999", calls)
+        self.assertIn("65536-131071", calls)
         result = self.run_functions("disable; disable")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(config.read_text()), {"userns": "off"})
@@ -74,7 +78,7 @@ usermod() {
         )
         for name in ("subuid", "subgid"):
             self.assertEqual(
-                (self.root / "etc" / name).read_text(), "other:100000:65536\n"
+                (self.root / "etc" / name).read_text(), "other:200000:65536\n"
             )
 
     def test_disable_without_subid_files(self):
