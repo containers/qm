@@ -45,27 +45,27 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
     # host distribution's presets to its read-only /usr unit collection.
     presets = etc / "systemd/system-preset"
     presets.mkdir(parents=True)
-    (presets / "00-qm-test.preset").write_text("ignore *\n")
+    (presets / "00-qmc-test.preset").write_text("ignore *\n")
     units = etc / "systemd/system"
     units.mkdir(parents=True)
-    (units / "qm-test.target").write_text(
+    (units / "qmc-test.target").write_text(
         (
             '[Unit]\n'
             'DefaultDependencies=no\n'
-            'Requires=qm-test-ready.service qm-signal@network-ready.path '
+            'Requires=qmc-test-ready.service qmc-signal@network-ready.path '
             'network-online.target\n'
-            'After=qm-test-ready.service network-online.target\n'
+            'After=qmc-test-ready.service network-online.target\n'
         )
     )
     for name in (
-        "qm-wait-for-host-network.service",
-        "qm-signal@.path",
-        "qm-signal@.target",
+        "qmc-wait-for-host-network.service",
+        "qmc-signal@.path",
+        "qmc-signal@.target",
     ):
         (units / name).write_text((SOURCE / "integration" / name).read_text())
     # This synthetic root boots only the test target, without normal sysinit.
     for name in (
-        "qm-wait-for-host-network.service", "qm-signal@.path",
+        "qmc-wait-for-host-network.service", "qmc-signal@.path",
     ):
         dropin = units / (name + ".d")
         dropin.mkdir()
@@ -74,23 +74,23 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
         )
     wants = units / "network-online.target.wants"
     wants.mkdir()
-    (wants / "qm-wait-for-host-network.service").symlink_to(
-        "../qm-wait-for-host-network.service"
+    (wants / "qmc-wait-for-host-network.service").symlink_to(
+        "../qmc-wait-for-host-network.service"
     )
     # Readiness here uses PID 1's /run/systemd/notify, distinct from crun's
     # proxy.
-    (units / "qm-test-ready.service").write_text(
+    (units / "qmc-test-ready.service").write_text(
         "[Unit]\nDefaultDependencies=no\n[Service]\nType=notify\n"
         "NotifyAccess=all\nRemainAfterExit=yes\n"
         "ExecStart=/usr/bin/systemd-notify --ready\n"
         "StandardOutput=null\nStandardError=null\n"
     )
-    signal_wants = units / "qm-signal@network-ready.target.wants"
+    signal_wants = units / "qmc-signal@network-ready.target.wants"
     signal_wants.mkdir()
-    (signal_wants / "qm-test-signal.service").symlink_to(
-        "../qm-test-signal.service"
+    (signal_wants / "qmc-test-signal.service").symlink_to(
+        "../qmc-test-signal.service"
     )
-    (units / "qm-test-signal.service").write_text(
+    (units / "qmc-test-signal.service").write_text(
         (
             '[Unit]\n'
             'DefaultDependencies=no\n'
@@ -101,11 +101,11 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
         )
     )
 
-    config = json.loads((SOURCE / "data/qm.json").read_text())
+    config = json.loads((SOURCE / "data/qmc.json").read_text())
     config["root"]["path"] = str(root)
     config["process"]["args"] = [
         "/usr/lib/systemd/systemd",
-        "--unit=qm-test.target",
+        "--unit=qmc-test.target",
     ]
     config["process"]["env"] += [
         "SYSTEMD_GENERATOR_PATH=/run/no-generators",
@@ -197,7 +197,7 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
                 while True:
                     result = exec_in_qm(
                         "/usr/bin/systemctl", "show", "--property=ActiveState",
-                        "qm-wait-for-host-network.service",
+                        "qmc-wait-for-host-network.service",
                     )
                     activating = result.stdout == "ActiveState=activating\n"
                     if result.returncode == 0 and activating:
@@ -240,7 +240,7 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
                     str(runtime),
                     "/usr/bin/systemctl",
                     "is-active",
-                    "qm-test-ready.service",
+                    "qmc-test-ready.service",
                 ],
                 text=True,
                 capture_output=True,
@@ -252,7 +252,7 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
 
             result = exec_in_qm(
                 "/usr/bin/systemctl", "is-active",
-                "qm-signal@host-network-online.target",
+                "qmc-signal@host-network-online.target",
                 "network-online.target",
             )
             assert (
@@ -260,7 +260,7 @@ with tempfile.TemporaryDirectory(prefix="qm-systemd-") as temporary:
             ), result
             result = exec_in_qm(
                 "/usr/bin/systemctl", "show", "--property=Result",
-                "qm-wait-for-host-network.service",
+                "qmc-wait-for-host-network.service",
             )
             assert result.returncode == 0, result
             assert result.stdout == "Result=success\n", result

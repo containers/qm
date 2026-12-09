@@ -6,7 +6,7 @@ Description=Publish %i signal to QM
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-RuntimeDirectory=qm
+RuntimeDirectory=qmc
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
 ExecStart=@BINDIR@/qmc signal %i

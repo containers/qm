@@ -60,7 +60,7 @@ bash -x setup
 Check QM partition is running and active
 
 ``` bash
-systemctl is-active qm
+systemctl is-active qmc
 active
 ```
 

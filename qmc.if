@@ -11,7 +11,7 @@
 ##	</summary>
 ## </param>
 #
-template(`qm_domain_template',`
+template(`qmc_domain_template',`
 	gen_require(`
 		class dbus { send_msg acquire_svc };
 		class passwd rootok;
@@ -348,7 +348,7 @@ template(`qm_domain_template',`
 
         filetrans_pattern($1_container_t, $1_file_t, $1_container_file_t, sock_file)
 
-	qm_container_template($1, kvm)
+	qmc_container_template($1, kvm)
 
 	type $1_container_kvm_var_run_t;
 	files_pid_file($1_container_kvm_var_run_t)
@@ -404,10 +404,10 @@ template(`qm_domain_template',`
 	sssd_read_public_files($1_container_kvm_t)
 
 
-	qm_container_template($1, init)
+	qmc_container_template($1, init)
 	logging_send_syslog_msg($1_container_init_t)
 
-	qm_container_template($1, wayland)
+	qmc_container_template($1, wayland)
 
 	allow $1_container_wayland_t $1_file_t:chr_file map;
 	manage_dirs_pattern($1_container_wayland_t, $1_file_t, $1_file_t)
@@ -428,7 +428,7 @@ template(`qm_domain_template',`
 	list_dirs_pattern($1_container_domain, $1_container_ro_file_t,$1_container_ro_file_t)
 
 	#
-	# Rules for container domains in the qm
+	# Rules for container domains in the qmc
 	#
 	allow $1_container_domain self:association sendto;
 	allow $1_container_domain self:cap2_userns ~{ mac_override mac_admin };
@@ -583,9 +583,9 @@ template(`qm_domain_template',`
                 gen_require(`
                         type var_run_t;
                 ')
-		allow qm_container_ipc_t var_run_t:dir { add_name write };
-		allow qm_container_ipc_t var_run_t:sock_file { create setattr write };
-		allow qm_t var_run_t:dir mounton;
+		allow qmc_container_ipc_t var_run_t:dir { add_name write };
+		allow qmc_container_ipc_t var_run_t:sock_file { create setattr write };
+		allow qmc_t var_run_t:dir mounton;
         ')
 ')
 
@@ -605,7 +605,7 @@ template(`qm_domain_template',`
 ##	</summary>
 ## </param>
 #
-interface(`qm_container_template',`
+interface(`qmc_container_template',`
 	# Container $2 - Policy for running systemd based containers
 	type $1_container_$2_t,  $1_container_domain;
 	domain_type($1_container_$2_t)

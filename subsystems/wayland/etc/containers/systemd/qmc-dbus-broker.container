@@ -2,12 +2,12 @@
 # Uses dbus-broker for improved performance over traditional dbus-daemon
 
 [Unit]
-Description=qm-dbus-broker container
-After=qm-dbus.socket
-Requires=qm-dbus.socket
+Description=qmc-dbus-broker container
+After=qmc-dbus.socket
+Requires=qmc-dbus.socket
 
 [Container]
-ContainerName=qm-dbus-broker
+ContainerName=qmc-dbus-broker
 Image=quay.io/qm-images/qm-dbus-broker
 
 # Launch dbus-broker in user session scope
@@ -20,13 +20,13 @@ Volume=/run/user/0:/run/user/0
 Volume=/etc/machine-id:/etc/machine-id:ro
 Environment=XDG_RUNTIME_DIR=/run/user/0
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus
-SecurityLabelType=qm_container_wayland_t
+SecurityLabelType=qmc_container_wayland_t
 
 [Service]
-Sockets=qm-dbus.socket
+Sockets=qmc-dbus.socket
 Restart=always
 
 [Install]
-Alias=qm-dbus.service
+Alias=qmc-dbus.service
 WantedBy=multi-user.target
 

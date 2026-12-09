@@ -6,13 +6,13 @@
 
    1.1 [ASIL to QM IPC](#example-asil-to-qm-app)
    - [`/etc/systemd/system/ipc_server.socket`](#etcsystemdsystemipc_serversocket)
-   - [`/etc/qm/containers/systemd/ipc_client.container`](#etcqmcontainerssystemdipc_clientcontainer)
+   - [`/etc/qmc/containers/systemd/ipc_client.container`](#etcqmcontainerssystemdipc_clientcontainer)
    - [`/etc/containers/systemd/ipc_server.container`](#etccontainerssystemdipc_servercontainer)
    - [`/etc/qmc.conf.d/50-ipc.conf`](#etcqmcconfd50-ipcconf)
 
    1.2 [QM to QM IPC](#example-qm-to-qm-app)
-   - [`/etc/qm/containers/systemd/ipc_client.container`](#qm-to-qm-client)
-   - [`/etc/qm/containers/systemd/ipc_server.container`](#etcqmcontainerssystemdipc_servercontainer)
+   - [`/etc/qmc/containers/systemd/ipc_client.container`](#qm-to-qm-client)
+   - [`/etc/qmc/containers/systemd/ipc_server.container`](#etcqmcontainerssystemdipc_servercontainer)
 
 ---
 
@@ -50,7 +50,7 @@ SELinuxContextFromNet=yes
 WantedBy=sockets.target
 ```
 
-### /etc/qm/containers/systemd/ipc_client.container
+### /etc/qmc/containers/systemd/ipc_client.container
 
 ``` console
 [Unit]
@@ -60,7 +60,7 @@ Image=quay.io/username/ipc-demo/ipc_client:latest
 Network=none
 Environment=SOCKET_PATH=/run/ipc/ipc.socket
 Volume=/run/ipc/:/run/ipc/
-SecurityLabelType=qm_container_ipc_t
+SecurityLabelType=qmc_container_ipc_t
 [Service]
 Restart=always
 [Install]
@@ -94,7 +94,7 @@ WantedBy=multi-user.target
 ```
 
 Order the host socket before QM with
-`/etc/systemd/system/qm.service.d/50-ipc.conf`:
+`/etc/systemd/system/qmc.service.d/50-ipc.conf`:
 
 ```ini
 [Unit]
@@ -102,7 +102,7 @@ Requires=ipc_server.socket
 After=ipc_server.socket
 ```
 
-Run `systemctl daemon-reload` and restart `qm.service` after configuring both.
+Run `systemctl daemon-reload` and restart `qmc.service` after configuring both.
 Keep the directory's `ipc_var_run_t` label; adding a bind mount does not grant
 new SELinux permissions.
 
@@ -110,7 +110,7 @@ new SELinux permissions.
 
 ### QM to QM client
 
-`/etc/qm/containers/systemd/ipc_client.container`:
+`/etc/qmc/containers/systemd/ipc_client.container`:
 
 ```console
 [Unit]
@@ -129,7 +129,7 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-### /etc/qm/containers/systemd/ipc_server.container
+### /etc/qmc/containers/systemd/ipc_server.container
 
 ```console
 [Unit]

@@ -25,7 +25,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 # Must be the latest create-seccomp-rules to include SYSCALLS_TO_DENY ARRAY
-SECCOMP_RULES="/usr/share/qm/create-seccomp-rules"
+SECCOMP_RULES="/usr/share/qmc/create-seccomp-rules"
 
 # shellcheck disable=SC1090
 source "${SECCOMP_RULES}"

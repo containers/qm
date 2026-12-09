@@ -6,7 +6,7 @@
 bold=$(tput bold)
 cyan=$(tput setaf 6)
 reset=$(tput sgr0)
-export rootfs=/usr/lib/qm/rootfs
+export rootfs=/usr/lib/qmc/rootfs
 
 read_color() {
     echo -e "\n\n[Press enter to continue]"
@@ -52,11 +52,11 @@ init() {
 
     echo_color "Starting demo..."
     echo -e "  - Removing any previous configuration for qm...\n"
-    sudo systemctl stop qm &> /dev/null
-    if [ -x /usr/share/qm/setup ]; then
-        sudo /usr/share/qm/setup --remove-qm-rootfs
+    sudo systemctl stop qmc &> /dev/null
+    if [ -x /usr/share/qmc/setup ]; then
+        sudo /usr/share/qmc/setup --remove-qmc-rootfs
     fi
-    sudo rpm -e qm &> /dev/null
+    sudo rpm -e qmc &> /dev/null
     sudo rm -f /etc/qmc.conf.d/90-demo-*.conf
     sudo podman --root /var/lib/shared rmi -i ubi9 > /dev/null
 
@@ -70,10 +70,10 @@ install() {
         echo "fail to enable copr."
     fi
 
-    cmd_install='sudo dnf -y install qm \
+    cmd_install='sudo dnf -y install qmc \
 			bluechi bluechi-agent bluechi-ctl \
 			podman container-selinux; \
-			sudo dnf -y update qm bluechi bluechi-agent \
+			sudo dnf -y update qmc bluechi bluechi-agent \
 			bluechi-ctl podman container-selinux'
 
     echo_color "Installing packages"
@@ -92,28 +92,28 @@ setup() {
 
     echo
 
-    echo_color "Install and setup: /usr/lib/qm/rootfs"
+    echo_color "Install and setup: /usr/lib/qmc/rootfs"
     echo_color "============================================="
-    exec_color "sudo /usr/share/qm/setup"
+    exec_color "sudo /usr/share/qmc/setup"
     read -rp "[Press enter to continue]"
     clear
 }
 
 status() {
-    exec_color "sudo systemctl status qm.service"
+    exec_color "sudo systemctl status qmc.service"
     clear
 }
 
 cpuweight() {
-    exec_color "sudo systemctl set-property --runtime qm.service CPUWeight=50"
+    exec_color "sudo systemctl set-property --runtime qmc.service CPUWeight=50"
 
-    echo "Value stored in qm.service/cpu.weight:"
-    sudo cat /sys/fs/cgroup/qm.service/cpu.weight
+    echo "Value stored in qmc.service/cpu.weight:"
+    sudo cat /sys/fs/cgroup/qmc.service/cpu.weight
 
-    exec_color "sudo systemctl set-property --runtime qm.service CPUWeight=10"
+    exec_color "sudo systemctl set-property --runtime qmc.service CPUWeight=10"
 
-    echo "Value stored in qm.service/cpu.weight:"
-    sudo cat /sys/fs/cgroup/qm.service/cpu.weight
+    echo "Value stored in qmc.service/cpu.weight:"
+    sudo cat /sys/fs/cgroup/qmc.service/cpu.weight
     echo -e "\n\n[Press enter to continue]"
     read -r
 }
@@ -140,14 +140,14 @@ Image=registry.access.redhat.com/ubi8/httpd-24
 Network=host
 \" > /var/tmp/myquadlet.container"
 
-    exec_color "sudo install -m 0644 /var/tmp/myquadlet.container /etc/qm/containers/systemd/"
+    exec_color "sudo install -m 0644 /var/tmp/myquadlet.container /etc/qmc/containers/systemd/"
     exec_color "sudo qmc exec systemctl daemon-reload"
 
-    # read the actual configuration.. and add the new qm.control
+    # read the actual configuration.. and add the new qmc.control
     source /etc/bluechi/bluechi.conf
 
     # Append to the current configuration the new node and restart the service
-    sudo sed -i '/^AllowedNodeNames=/ s/$/,qm.control/' /etc/bluechi/bluechi.conf
+    sudo sed -i '/^AllowedNodeNames=/ s/$/,qmc.control/' /etc/bluechi/bluechi.conf
     exec_color "sudo systemctl restart bluechi"
 
     # get the ip of controller via interface eth0
@@ -160,14 +160,14 @@ Network=host
                 systemctl restart bluechi-agent
     )"
 
-    exec_color "sudo bluechictl restart qm.control myquadlet.service"
+    exec_color "sudo bluechictl restart qmc.control myquadlet.service"
     exec_color "sudo bluechictl list-units | grep --color myquadlet"
 
     # give time to server spin up
     sleep 3
 
     exec_color "curl http://$(qmc inspect --field ip):8080"
-    exec_color "sudo bluechictl stop qm.control myquadlet.service"
+    exec_color "sudo bluechictl stop qmc.control myquadlet.service"
 
     # requires true as return -1 (to show that myquadlet is gonet)
     exec_color "sudo bluechictl list-units | grep --color myquadlet || true"
@@ -190,7 +190,7 @@ additional_store() {
 
     exec_color "write_demo_mount shared /var/lib/shared /var/lib/shared ro"
     exec_color "sudo systemctl daemon-reload"
-    exec_color "sudo systemctl restart qm.service"
+    exec_color "sudo systemctl restart qmc.service"
     exec_color "sudo qmc exec podman images | grep -A 10 -B 10 --color ubi9"
 }
 
@@ -200,12 +200,12 @@ asilservice() {
 
     exec_color "sudo mkdir -p /run/asilservice"
     exec_color "sudo python ./asilservice &"
-    exec_color "sudo systemctl stop qm"
+    exec_color "sudo systemctl stop qmc"
     exec_color "sudo dnf -y install --installroot ${rootfs} nmap-ncat --nogpgcheck"
     exec_color "sudo restorecon -R ${rootfs}"
     exec_color "write_demo_mount ipc /run/asilservice /run/asilservice rw"
     exec_color "sudo systemctl daemon-reload"
-    exec_color "sudo systemctl restart qm"
+    exec_color "sudo systemctl restart qmc"
 
     echo_color "Starting asilservice, type any command to get a reply from ASIL service or quit to exit."
     # requires true as return -1 as users type quit or goodbye

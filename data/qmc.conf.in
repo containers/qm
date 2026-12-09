@@ -1,12 +1,12 @@
 {
-  "base-config": "@DATADIR@/qm.json",
-  "hostname": "qm",
+  "base-config": "@DATADIR@/qmc.json",
+  "hostname": "qmc",
   "ip": "10.90.0.2",
   "gateway": "10.90.0.1",
   "prefix-length": 24,
-  "rootfs": "/usr/lib/qm/rootfs",
+  "rootfs": "/usr/lib/qmc/rootfs",
   "read-only": true,
-  "seccomp": "/usr/share/qm/seccomp-no-rt.json",
+  "seccomp": "/usr/share/qmc/seccomp-no-rt.json",
   "capabilities": [
     {"name": "all"},
     {"name": "CAP_SYS_BOOT", "remove": true},
@@ -17,9 +17,9 @@
     {"source": "/dev/fuse", "optional": true}
   ],
   "mounts": [
-    {"source": "/etc/qm", "destination": "/etc"},
-    {"source": "/var/qm", "destination": "/var"},
-    {"source": "/var/qm/tmp", "destination": "/var/tmp"}
+    {"source": "/etc/qmc", "destination": "/etc"},
+    {"source": "/var/qmc", "destination": "/var"},
+    {"source": "/var/qmc/tmp", "destination": "/var/tmp"}
   ],
   "userns": "auto",
   "verbose": true

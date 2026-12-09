@@ -6,9 +6,9 @@
 Description=Watch QM host DNS and hosts configuration
 # Install watches before QM reads the host files during startup.
 DefaultDependencies=no
-BindsTo=qm.service
-PartOf=qm.service
-Before=qm.service
+BindsTo=qmc.service
+PartOf=qmc.service
+Before=qmc.service
 Conflicts=shutdown.target
 Before=shutdown.target
 

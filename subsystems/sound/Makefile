@@ -15,7 +15,7 @@ dist: ##             - Creates the QM sound package
 		README.md \
 		SECURITY.md \
 		LICENSE \
-		data/qmc.conf.d/60-qm-sound.conf \
+		data/qmc.conf.d/60-qmc-sound.conf \
 		subsystems/sound/etc/containers/systemd/audio.container
 	mv $(TMPDIR)/qm-sound-$(VERSION).tar.gz $(ROOTDIR)/rpm
 

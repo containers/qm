@@ -8,8 +8,8 @@ qmc.conf - JSON configuration for the QM container
 
 QM reads these files in order:
 
-1. `/usr/share/qm/qmc.conf`
-2. `/usr/share/qm/qmc.conf.d/*.conf`, sorted by filename
+1. `/usr/share/qmc/qmc.conf`
+2. `/usr/share/qmc/qmc.conf.d/*.conf`, sorted by filename
 3. `/etc/qmc.conf`
 4. `/etc/qmc.conf.d/*.conf`, sorted by filename
 
@@ -21,7 +21,7 @@ vendor files. Matching filenames are both read, rather than masking a vendor fil
 Later scalar values replace earlier ones. Lists accumulate in load order;
 `[]` adds no operations and does not clear an earlier list. Use explicit removal
 operations where needed. Lexical ordering applies to the whole filename: a file
-called `qm-user-namespaces.conf` sorts after files beginning with digits.
+called `qmc-user-namespaces.conf` sorts after files beginning with digits.
 
 For example, `/etc/qmc.conf.d/50-local.conf`:
 
@@ -33,7 +33,7 @@ Check and apply changes:
 
 ```sh
 qmc inspect
-systemctl restart qm.service
+systemctl restart qmc.service
 ```
 
 `qmc inspect --config /absolute/file.conf` reads only that standalone file,
@@ -44,8 +44,8 @@ capabilities or seccomp path. Use drop-ins for ordinary customization.
 
 | Key | Value and default |
 | --- | --- |
-| `hostname` | String; `qm` |
-| `rootfs` | Absolute rootfs path; vendor default `/usr/lib/qm/rootfs` |
+| `hostname` | String; `qmc` |
+| `rootfs` | Absolute rootfs path; vendor default `/usr/lib/qmc/rootfs` |
 | `read-only` | Boolean; `true`. Set to `false` for a writable rootfs |
 | `ip` | QM IPv4 address; `10.90.0.2` |
 | `gateway` | Host-side IPv4 address; `10.90.0.1` |
@@ -59,13 +59,13 @@ capabilities or seccomp path. Use drop-ins for ordinary customization.
 | `devices` | Ordered device operations |
 | `capabilities` | Ordered capability additions and removals |
 | `unmask` | Array of exact container paths, or `["ALL"]` |
-| `seccomp` | Absolute seccomp JSON path; vendor default `/usr/share/qm/seccomp-no-rt.json` |
-| `base-config` | Absolute OCI base JSON path; `/usr/share/qm/qm.json` |
+| `seccomp` | Absolute seccomp JSON path; vendor default `/usr/share/qmc/seccomp-no-rt.json` |
+| `base-config` | Absolute OCI base JSON path; `/usr/share/qmc/qmc.json` |
 
 The rootfs is read-only by default (controlled by `read-only` option). Writable
-host defaults are `/etc/qm` for `/etc`,
+host defaults are `/etc/qmc` for `/etc`,
 
-`/var/qm` for `/var`, and `/var/qm/tmp` for `/var/tmp`. Use setup's `--rootfs`,
+`/var/qmc` for `/var`, and `/var/qmc/tmp` for `/var/tmp`. Use setup's `--rootfs`,
 `--rwetcfs` and `--rwvarfs` options when preparing different locations; setup
 writes matching container settings and service mount dependencies. Moving an
 existing installation also requires moving its data while QM is stopped.
@@ -189,14 +189,14 @@ or grant additional SELinux permissions.
 
 ## User namespaces
 
-`auto` uses the `qm_root` ranges in both `/etc/subuid` and `/etc/subgid` when
+`auto` uses the `qmc_root` ranges in both `/etc/subuid` and `/etc/subgid` when
 present, and uses no user namespace when both are absent. Incomplete or malformed
 mappings are errors. `required` fails if mappings are unavailable. `off` disables
 automatic detection explicitly.
 
-The `/usr/share/qm/userns enable` helper creates accounts, mappings and a required
+The `/usr/share/qmc/userns enable` helper creates accounts, mappings and a required
 mode drop-in; `disable` removes its mappings and writes an off drop-in. Restart
-QM after using either command. Use `--qm-root-dir` for a custom prepared rootfs.
+QM after using either command. Use `--qmc-root-dir` for a custom prepared rootfs.
 
 The rootfs and writable etc/var trees must already have their on-disk ownership
 shifted into the configured subordinate-ID ranges, for example during image
@@ -213,7 +213,7 @@ explicit mapping options.
 
 ## Service limits and ordering
 
-Use `/etc/systemd/system/qm.service.d/*.conf` for systemd settings:
+Use `/etc/systemd/system/qmc.service.d/*.conf` for systemd settings:
 
 ```ini
 [Service]
@@ -222,7 +222,7 @@ MemoryMax=3G
 CPUWeight=50
 ```
 
-Then run `systemctl daemon-reload` and restart `qm.service`. Service limits cover
+Then run `systemctl daemon-reload` and restart `qmc.service`. Service limits cover
 the launcher and all QM processes. The JSON `memory-max` setting instead limits
 the payload cgroup beneath the service, including nested workloads. The stricter
 applicable limit wins. Configure startup dependencies with systemd `[Unit]`
@@ -230,4 +230,4 @@ applicable limit wins. Configure startup dependencies with systemd `[Unit]`
 
 ## See also
 
-qmc(1), qm(8), systemd.resource-control(5), systemd.unit(5).
+qmc(1), qmc(8), systemd.resource-control(5), systemd.unit(5).

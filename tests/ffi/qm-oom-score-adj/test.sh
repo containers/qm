@@ -66,9 +66,9 @@ FFI_OOM_SCORE_ADJ_EXPECTED=750
 
 # Check the oom_score_adj for the outer container
 if [[ "$QM_OOM_SCORE_ADJ" -eq "$OOM_SCORE_ADJ_EXPECTED" ]]; then
-    info_message "PASS: qm.service payload oom_score_adj value == $OOM_SCORE_ADJ_EXPECTED"
+    info_message "PASS: qmc.service payload oom_score_adj value == $OOM_SCORE_ADJ_EXPECTED"
 else
-    info_message "FAIL: qm.service payload oom_score_adj value != $OOM_SCORE_ADJ_EXPECTED. Current value is ${QM_OOM_SCORE_ADJ}"
+    info_message "FAIL: qmc.service payload oom_score_adj value != $OOM_SCORE_ADJ_EXPECTED. Current value is ${QM_OOM_SCORE_ADJ}"
     exit 1
 fi
 

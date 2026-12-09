@@ -51,12 +51,12 @@ def qm(*command, **kwargs):
 
 def stopped():
     """Stop QM and check that its network resources were removed."""
-    run("systemctl", "stop", "qm.service")
-    assert not pathlib.Path("/run/qm/netns").exists()
-    assert not pathlib.Path("/sys/class/net/qm-veth").exists()
+    run("systemctl", "stop", "qmc.service")
+    assert not pathlib.Path("/run/qmc/netns").exists()
+    assert not pathlib.Path("/sys/class/net/qmc-veth").exists()
     rules = json.loads(run("nft", "-j", "list", "tables"))
     assert not any(
-        e.get("table", {}).get("name") == "qm_launch"
+        e.get("table", {}).get("name") == "qmc_launch"
         for e in rules["nftables"]
     )
 
@@ -79,15 +79,15 @@ assert not userns_config.exists() and not failure_config.exists()
 mode = args.userns_mode
 if mode == "required":
     assert all(
-        "qm_root:" in pathlib.Path("/etc", name).read_text()
+        "qmc_root:" in pathlib.Path("/etc", name).read_text()
         for name in ("subuid", "subgid")
     )
 try:
     userns_config.write_text(
         json.dumps({"userns": mode, "devices": [{"source": "/dev/zero"}]})
     )
-    run("systemctl", "restart", "qm.service")
-    assert run("systemctl", "is-active", "qm.service").strip() == "active"
+    run("systemctl", "restart", "qmc.service")
+    assert run("systemctl", "is-active", "qmc.service").strip() == "active"
     assert run("qmc", "inspect", "--field", "userns").strip() == mode
     # Require a local nested image so no registry access is needed.
     qm("podman", "image", "exists", args.nested_image)
@@ -98,7 +98,7 @@ try:
     assert qm("cat", input="ignored\n") == ""
     assert qm("-i", "cat", input="qmc stdin\n") == "qmc stdin\n"
     qm("/bin/sh", "-c", "exit 37", expected=37)
-    assert "qm_t" in qm("cat", "/proc/self/attr/current")
+    assert "qmc_t" in qm("cat", "/proc/self/attr/current")
     qm("test", "-c", "/dev/zero")
     qm("/bin/sh", "-c", "touch /usr/qmc-test", expected=1)
     for path in ("/etc", "/var", "/var/tmp"):
@@ -176,15 +176,15 @@ try:
         flush=True,
     )
     failure_config.write_text("{broken")
-    run("systemctl", "start", "qm.service", expected=1)
+    run("systemctl", "start", "qmc.service", expected=1)
     stopped()
     failure_config.unlink()
-    run("systemctl", "reset-failed", "qm.service")
-    run("systemctl", "start", "qm.service")
-    assert run("systemctl", "is-active", "qm.service").strip() == "active"
+    run("systemctl", "reset-failed", "qmc.service")
+    run("systemctl", "start", "qmc.service")
+    assert run("systemctl", "is-active", "qmc.service").strip() == "active"
     print("PASS failed-start cleanup and restart", flush=True)
 finally:
     for path in (quadlet, userns_config, failure_config):
         path.unlink(missing_ok=True)
-    run("systemctl", "reset-failed", "qm.service")
-    run("systemctl", "restart", "qm.service")
+    run("systemctl", "reset-failed", "qmc.service")
+    run("systemctl", "restart", "qmc.service")

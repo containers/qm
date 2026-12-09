@@ -6,19 +6,19 @@
 Description=QM container
 # Start as soon as QM's prerequisites are ready, without waiting for basic.target.
 DefaultDependencies=no
-Wants=qm-resolv-conf.path
-RequiresMountsFor=/usr/lib/qm/rootfs /etc/qm /var/qm
+Wants=qmc-resolv-conf.path
+RequiresMountsFor=/usr/lib/qmc/rootfs /etc/qmc /var/qmc
 # Writable host trees, static device nodes and the host sysctl pass must be ready.
 # The sysctl pass is ordered after systemd-modules-load.service.
 After=systemd-remount-fs.service ostree-remount.service systemd-tmpfiles-setup-dev.service systemd-sysctl.service
-# Tmpfiles creates writable bind sources such as /var/qm/tmp.
+# Tmpfiles creates writable bind sources such as /var/qmc/tmp.
 After=systemd-tmpfiles-setup.service
 # Restore shutdown ordering removed by DefaultDependencies=no.
 Conflicts=shutdown.target
 Before=shutdown.target
 
 [Service]
-# Override service settings with a systemd drop-in for qm.service.
+# Override service settings with a systemd drop-in for qmc.service.
 # See systemd.resource-control(5) for the resource controls below.
 
 # Crun forwards READY=1 from QM's systemd through the inherited NOTIFY_SOCKET.
@@ -38,7 +38,7 @@ Slice=-.slice
 SyslogIdentifier=%N
 
 # Keep launcher state private to the QM service.
-RuntimeDirectory=qm
+RuntimeDirectory=qmc
 RuntimeDirectoryMode=0700
 # Retain the runtime state if cleanup fails; startup retries it.
 RuntimeDirectoryPreserve=yes
@@ -84,7 +84,7 @@ TasksMax=50%
 # IOReadIOPSMax, IOWriteIOPSMax
 # ----------------------------
 # Optional per-device limits on block I/O operations per second for QM.
-# Select the host block device backing /var/qm. K, M, G and T suffixes use
+# Select the host block device backing /var/qmc. K, M, G and T suffixes use
 # powers of 1000 (KiloIOPS, MegaIOPS, etc.). Configure these in a drop-in:
 # IOReadIOPSMax=/dev/sdf 50
 # IOWriteIOPSMax=/dev/sdf 50
