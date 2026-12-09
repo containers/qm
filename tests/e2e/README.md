@@ -101,8 +101,8 @@ dracut-shutdown.service                                                         
 systemd-journald.service                                                        |   active|  running
 dev-hugepages.mount                                                             |   active|  mounted
 
-[ INFO  ] Connected to control, listing few systemd units from qm.544fac352098
-[ INFO  ] Executing: podman exec control bluechictl list-units qm.544fac352098 | head -5
+[ INFO  ] Connected to control, listing few systemd units from qmc.544fac352098
+[ INFO  ] Executing: podman exec control bluechictl list-units qmc.544fac352098 | head -5
 ID                                                                              |   ACTIVE|      SUB
 ====================================================================================================
 systemd-udevd.service                                                           | inactive|     dead
@@ -245,7 +245,7 @@ Override the context distro and CONTROL_CONTAINER_NAME and NODES_FOR_TESTING_ARR
 
 ``` bash
 tmt  -c distro=automotive-stream-distribution-9 run -e CONTROL_CONTAINER_NAME="host" \
-     -e NODES_FOR_TESTING_ARR="\"host qm.host\""  -a \
+     -e NODES_FOR_TESTING_ARR="\"host qmc.host\""  -a \
      provision --how connect -u root -p ${PASSWORD} -P {PORT} -g localhost plans -n /plans/e2e/tier-0
 ```
 

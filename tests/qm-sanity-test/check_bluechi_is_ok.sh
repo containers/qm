@@ -14,13 +14,13 @@ print_journal_for_bluechi() {
     qmc exec journalctl --no-pager -r -u bluechi-agent -n 100 || true
 
     info_message "Journal for qm service:\n"
-    journalctl -r -u qm -n 100
+    journalctl -r -u qmc -n 100
 }
 
 # Verify bluechi nodes are connected
 check_bluechi_is_ok(){
     LOCAL=localrootfs
-    LOCAL_QM=qm.localrootfs
+    LOCAL_QM=qmc.localrootfs
 
     if ! bluechi-is-online node "${LOCAL}" --wait=5000; then
         info_message "FAIL: check_bluechi_is_ok: host bluechi-agent ${LOCAL} is not connected to controller."

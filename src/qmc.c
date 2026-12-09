@@ -37,12 +37,12 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#define QM_CONTAINER_ID "qm"
-#define QM_SUBID_USER "qm_root"
+#define QM_CONTAINER_ID "qmc"
+#define QM_SUBID_USER "qmc_root"
 #define SUPERVISOR_CGROUP "supervisor"
 #define PAYLOAD_CGROUP "payload"
 
-#define DEFAULT_RUNTIME_DIR "/run/qm"
+#define DEFAULT_RUNTIME_DIR "/run/qmc"
 #define LIFECYCLE_LOCK_FILE ".lock"
 #define CRUN "/usr/bin/crun"
 
@@ -98,7 +98,7 @@ static NetworkOptions get_network_options(const Config *configuration,
 {
 	NetworkOptions options = {
 		.runtime_dir = opt_runtime_dir,
-		.veth = "qm-veth",
+		.veth = "qmc-veth",
 		.interface = "eth0",
 		.ip = configuration->ip,
 		.gateway = configuration->gateway,
@@ -108,7 +108,7 @@ static NetworkOptions get_network_options(const Config *configuration,
 		.fallback_mtu = 1500,
 		.rp_filter = 2,
 		.disable_ipv6 = true,
-		.nft_table = "qm_launch",
+		.nft_table = "qmc_launch",
 		.publish_ports = &configuration->publish_ports,
 	};
 	json_object *mappings =
@@ -207,7 +207,7 @@ static int teardown_namespace(const char *netns)
  *
  * These locks protect qmc's setup and teardown, not crun initialization or the
  * running container's lifetime. The internal launch/cleanup commands rely on
- * service-manager ordering: qm.service runs cleanup in ExecStopPost after
+ * service-manager ordering: qmc.service runs cleanup in ExecStopPost after
  * stopping the runtime.
  */
 static int lock_lifecycle(const char *runtime_dir)

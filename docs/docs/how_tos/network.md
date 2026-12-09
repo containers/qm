@@ -13,7 +13,7 @@ Choose a subnet that does not overlap host routes or other container networks:
 ```
 
 Save this as `/etc/qmc.conf.d/50-network.conf`, inspect it with `qmc inspect`,
-and restart `qm.service`. The address and gateway must be distinct usable
+and restart `qmc.service`. The address and gateway must be distinct usable
 addresses in the same subnet. Only IPv4 is supported by the outer launcher;
 outer host networking is unavailable.
 
@@ -33,7 +33,7 @@ Applications inside QM still use Podman networking. The supplied QM
 QM's network namespace. An application Quadlet can use `Network=private` for
 an additional private network, or `Network=host` to share QM's namespace.
 These application settings do not select the outer host's network namespace.
-Place application Quadlets in `/etc/qm/containers/systemd/` on the host,
+Place application Quadlets in `/etc/qmc/containers/systemd/` on the host,
 then run `qmc exec systemctl daemon-reload` and start the application service.
 
 ## Publishing ports
@@ -52,12 +52,12 @@ addresses. Host ports must be specified explicitly.
 ## Waiting for host networking
 
 Host network readiness can be forwarded to QM for applications that need it at
-startup. Install `qm-integration` inside QM's rootfs.
+startup. Install `qmc-integration` inside QM's rootfs.
 
 On the host, enable network integration:
 
 ```sh
-sudo systemctl enable --now qm-network-integration.service
+sudo systemctl enable --now qmc-network-integration.service
 ```
 
 This sends a readiness signal to QM once host networking is online. The host's
@@ -67,7 +67,7 @@ appropriate wait-online provider must be enabled, such as
 Inside QM, enable the wait service:
 
 ```sh
-sudo qmc exec systemctl enable qm-wait-for-host-network.service
+sudo qmc exec systemctl enable qmc-wait-for-host-network.service
 ```
 
 This delays `network-online.target` inside QM until the host readiness signal

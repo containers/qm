@@ -18,7 +18,7 @@
 # along with this program; If not, see <http://www.gnu.org/licenses/>.
 #
 
-NODES_FOR_TESTING_ARR="${NODES_FOR_TESTING_ARR:-control qm-node1}"
+NODES_FOR_TESTING_ARR="${NODES_FOR_TESTING_ARR:-control qmc-node1}"
 readarray -d ' ' -t NODES_FOR_TESTING <<< "$NODES_FOR_TESTING_ARR"
 CONTROL_CONTAINER_NAME="${CONTROL_CONTAINER_NAME:-control}"
 WAIT_BLUECHI_AGENT_CONNECT="${WAIT_BLUECHI_AGENT_CONNECT:-5}"
@@ -49,7 +49,7 @@ test_bluechi_list_all_units() {
         if [ "${CONTROL_CONTAINER_NAME}" == "host" -o "${CONTROL_CONTAINER_NAME}" == "autosd" ]; then
            grep -E  "bluechi|qm" <<< ${cmd_result}
         else
-           grep -E  "container-|qm.service" <<< ${cmd_result}
+           grep -E  "container-|qmc.service" <<< ${cmd_result}
         fi
     done
 }

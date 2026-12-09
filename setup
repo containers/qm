@@ -4,19 +4,19 @@
 # non-automotive environments like baremetal, desktop, or CICD.
 #
 # It will install an OS environment by default into
-# /usr/lib/qm/rootfs and create a QM containerized environment
+# /usr/lib/qmc/rootfs and create a QM containerized environment
 # running systemd as PID1 inside.
 #
 
 # Globals
 SYSTEMCTL_SKIP="N"
 REMOVE_QM_ROOTFS="N"
-INSTALLDIR="/usr/share/qm"
+INSTALLDIR="/usr/share/qmc"
 SETUP_CONFIG_DIR="/etc/qmc.conf.d"
-SETUP_SERVICE_DIR="/etc/systemd/system/qm.service.d"
-ROOTFS="/usr/lib/qm/rootfs"
-RWETCFS="/etc/qm"
-RWVARFS="/var/qm"
+SETUP_SERVICE_DIR="/etc/systemd/system/qmc.service.d"
+ROOTFS="/usr/lib/qmc/rootfs"
+RWETCFS="/etc/qmc"
+RWVARFS="/var/qmc"
 AGENT_HOSTNAME="$(hostname)"
 AGENTCONF="/etc/bluechi/agent.conf.d/agent.conf"
 PACKAGES_TO_INSTALL="selinux-policy-targeted podman systemd procps-ng iptables-nft jq hostname"
@@ -78,7 +78,7 @@ usage()
    echo "non-automotive environments like baremetal, desktop, or CICD."
    echo
    echo "The setup script will install an OS environment by default into"
-   echo "/usr/lib/qm/rootfs and create a QM containerized environment"
+   echo "/usr/lib/qmc/rootfs and create a QM containerized environment"
    echo "running systemd as PID1 inside."
    echo
    echo "Usage: setup [OPTIONS]"
@@ -86,16 +86,16 @@ usage()
    echo "OPTIONS:"
    echo
    echo "--help                Print this message."
-   echo "--installdir          qm install directory (default: /usr/share/qm)"
-   echo "--rootfs              set rootfs (default: /usr/lib/qm/rootfs)"
-   echo "--rwetcfs             set rwetcfs (default: /etc/qm)"
-   echo "--rwvarfs             set rwvarfs (default: /var/qm)"
+   echo "--installdir          qm install directory (default: /usr/share/qmc)"
+   echo "--rootfs              set rootfs (default: /usr/lib/qmc/rootfs)"
+   echo "--rwetcfs             set rwetcfs (default: /etc/qmc)"
+   echo "--rwvarfs             set rwvarfs (default: /var/qmc)"
    echo "--skip-systemctl      skip systemctl daemon commands (default: false)"
    echo "--hostname            custom agent hostname to use (default: \$\(hostname\))"
-   echo "--remove-qm-rootfs    WARNING: remove qm rootfs created during setup"
+   echo "--remove-qmc-rootfs    WARNING: remove qm rootfs created during setup"
    echo
    echo "Example:"
-   echo "  $ sudo ./setup --installdir=/usr/share/qm --rootfs=/usr/lib/qm/rootfs"
+   echo "  $ sudo ./setup --installdir=/usr/share/qmc --rootfs=/usr/lib/qmc/rootfs"
 }
 
 bluechiSetup() {
@@ -105,18 +105,18 @@ bluechiSetup() {
     setupRW "${ROOTFS}" "${RWETCFS}" "${RWVARFS}"
     if test ! -f "${ROOTFS}${AGENTCONF}"; then
 	if test -f "${AGENTCONF}"; then
-	    sed -e 's,^NodeName=,NodeName=qm.,g' "${AGENTCONF}" >  "${ROOTFS}${AGENTCONF}"
+	    sed -e 's,^NodeName=,NodeName=qmc.,g' "${AGENTCONF}" >  "${ROOTFS}${AGENTCONF}"
 	fi
     fi
     hostname=$AGENT_HOSTNAME
     if test -f "${ROOTFS}${AGENTCONF}"; then
-	sed -e "s,^NodeName=qm.$,NodeName=qm.${hostname},g" \
-	    -e "s,^NodeName=$,NodeName=qm.${hostname},g" \
+	sed -e "s,^NodeName=qmc.$,NodeName=qmc.${hostname},g" \
+	    -e "s,^NodeName=$,NodeName=qmc.${hostname},g" \
 	    -i "${ROOTFS}${AGENTCONF}"
     else
 	cat > "${ROOTFS}${AGENTCONF}" <<EOF
 [bluechi-agent]
-NodeName=qm.${hostname}
+NodeName=qmc.${hostname}
 EOF
     fi
 }
@@ -169,7 +169,7 @@ install() {
     ROOTFS=$1
     RWETCFS=$2
     RWVARFS=$3
-    # Persist paths before tools such as qm-storage-settings inspect them.
+    # Persist paths before tools such as qmc-storage-settings inspect them.
     write_qmc_configuration
     local requested_rootfs=$ROOTFS requested_etc=$RWETCFS requested_var=$RWVARFS
     read_qmc_paths
@@ -275,7 +275,7 @@ EOF
 	    /etc/systemd/system/multi-user.target.wants/bluechi-agent.service
     fi
 
-    "${INSTALLDIR}/qm-storage-settings"
+    "${INSTALLDIR}/qmc-storage-settings"
     restorecon -R "${ROOTFS}"
     umount "${ROOTFS}/var" "${ROOTFS}/etc"
 }
@@ -322,7 +322,7 @@ write_qmc_configuration() {
         return 1
     fi
     chmod 0644 "$temporary"
-    mv -f "$temporary" "$SETUP_CONFIG_DIR/50-qm-setup.conf"
+    mv -f "$temporary" "$SETUP_CONFIG_DIR/50-qmc-setup.conf"
     {
         printf '[Unit]\nRequiresMountsFor=\n'
         for path in "$ROOTFS" "$RWETCFS" "$RWVARFS"; do
@@ -331,15 +331,15 @@ write_qmc_configuration() {
             path=${path//%/%%}
             printf 'RequiresMountsFor="%s"\n' "$path"
         done
-    } > "$SETUP_SERVICE_DIR/50-qm-setup.conf"
+    } > "$SETUP_SERVICE_DIR/50-qmc-setup.conf"
 }
 
-remove_qm_rootfs() {
+remove_qmc_rootfs() {
     # Resolve errors and unsafe paths before stopping services or removing data.
     read_qmc_paths || return
     validate_setup_paths || return
     if [ "$SYSTEMCTL_SKIP" == "N" ]; then
-        systemctl stop qm.service || return
+        systemctl stop qmc.service || return
     fi
     local target
     while IFS= read -r target; do
@@ -355,7 +355,7 @@ remove_qm_rootfs() {
 main() {
 # read command line arguments
 opts=$(getopt \
-  --longoptions "$(printf "help,skip-systemctl,remove-qm-rootfs,%s:," "${CMDLINE_ARGUMENT_LIST[@]}")" \
+  --longoptions "$(printf "help,skip-systemctl,remove-qmc-rootfs,%s:," "${CMDLINE_ARGUMENT_LIST[@]}")" \
   --name "$(basename "$0")" \
   --options "" \
   -- "$@"
@@ -393,7 +393,7 @@ while [[ $# -gt 0 ]]; do
       AGENT_HOSTNAME="${2}"
       shift 2
       ;;
-    --remove-qm-rootfs)
+    --remove-qmc-rootfs)
       REMOVE_QM_ROOTFS="Y"
       shift 2
       ;;
@@ -414,12 +414,12 @@ echo  "  * rwetcfs: ${RWETCFS}"
 echo  "  * rwvarfs: ${RWVARFS}"
 echo  "  * install dir: ${INSTALLDIR}"
 echo  "  * skip-systemctl: ${SYSTEMCTL_SKIP}"
-echo  "  * remove-qm-rootfs: ${REMOVE_QM_ROOTFS}"
+echo  "  * remove-qmc-rootfs: ${REMOVE_QM_ROOTFS}"
 echo  "  * agent hostname: ${AGENT_HOSTNAME}"
 echo
 
 if [ "${REMOVE_QM_ROOTFS}" == "Y" ]; then
-    remove_qm_rootfs
+    remove_qmc_rootfs
     return $?
 fi
 
@@ -432,8 +432,8 @@ case "$1" in
     *)
 
     if [ "$SYSTEMCTL_SKIP" == "N" ]; then
-	    if systemctl is-active --quiet "qm.service" ; then
-		systemctl stop qm.service
+	    if systemctl is-active --quiet "qmc.service" ; then
+		systemctl stop qmc.service
 	    fi
     fi
 
@@ -441,26 +441,26 @@ case "$1" in
 
     if [ "$SYSTEMCTL_SKIP" == "N" ]; then
 	    systemctl daemon-reload
-        systemctl enable --now qm.service || {
-            logger "ERROR" "'systemctl start qm.service' has failed, see details below";
+        systemctl enable --now qmc.service || {
+            logger "ERROR" "'systemctl start qmc.service' has failed, see details below";
             set +x
-            logger "DEBUG" "$(journalctl --no-pager -xu qm.service)"
+            logger "DEBUG" "$(journalctl --no-pager -xu qmc.service)"
             set -x
             exit 1;
         }
-        if [ "$(systemctl is-active qm.service)" != "active" ]; then
+        if [ "$(systemctl is-active qmc.service)" != "active" ]; then
             logger "WARNING" "QM service is inactive, see details below:";
             set +x
-            logger "DEBUG" "$(journalctl --no-pager -xu qm.service)"
+            logger "DEBUG" "$(journalctl --no-pager -xu qmc.service)"
             set -x
             exit 1
         fi
     fi
     if [ "$SYSTEMCTL_SKIP" == "Y" ]; then
         # Enabling is an offline filesystem operation; no system manager needed.
-        local wants_dir="${SETUP_SERVICE_DIR%/qm.service.d}/default.target.wants"
+        local wants_dir="${SETUP_SERVICE_DIR%/qmc.service.d}/default.target.wants"
         mkdir -p "$wants_dir"
-        ln -sfn /usr/lib/systemd/system/qm.service "$wants_dir/qm.service"
+        ln -sfn /usr/lib/systemd/system/qmc.service "$wants_dir/qmc.service"
     fi
     logger "SUCCESS" "Setup complete";
 	;;

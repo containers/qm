@@ -10,7 +10,7 @@ check_var_partition_exist(){
         expected_var_partition="part /var"
     # /var on c9s image
     else
-        expected_var_partition="part /usr/lib/qm/rootfs/var"
+        expected_var_partition="part /usr/lib/qmc/rootfs/var"
     fi
 
     if [[ "$(lsblk -o 'MAJ:MIN,TYPE,MOUNTPOINTS')" =~ ${expected_var_partition} ]]; then

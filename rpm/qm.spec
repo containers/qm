@@ -1,10 +1,10 @@
 # Some bits borrowed from the openstack-selinux and container-selinux packages
 %global moduletype services
-%global modulenames qm
-%global seccomp_json /usr/share/%{modulenames}/seccomp-no-rt.json
-%global setup_tool %{_prefix}/share/%{modulenames}/setup
+%global modulenames qmc
+%global seccomp_json %{_datadir}/qmc/seccomp-no-rt.json
+%global setup_tool %{_datadir}/qmc/setup
 
-%global _installscriptdir %{_prefix}/lib/%{modulenames}
+%global _installscriptdir %{_prefix}/lib/qmc
 
 # Usage: _format var format
 # Expand 'modulenames' into various formats as needed
@@ -55,6 +55,14 @@ BuildRequires: python3
 BuildRequires: systemd-rpm-macros
 BuildRequires: jq
 
+%description
+Source package for the QM container environment and its integration services.
+
+%package -n qmc
+Summary: Containerized environment for running Quality Management software
+Provides: qm = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes: qm <= %{?epoch:%{epoch}:}%{version}-%{release}
+
 Recommends: selinux-policy-targeted >= %_selinux_policy_version
 
 Requires: containers-common
@@ -75,7 +83,7 @@ Obsoletes: qm-ctl < %{?epoch:%{epoch}:}2
 Obsoletes: qm-launch < 1
 Obsoletes: qm-oci-hooks < 0.2
 
-%description
+%description -n qmc
 This package allow users to setup an environment which prevents applications
 and container tools from interfering with other all other processes on the
 system.
@@ -84,19 +92,19 @@ The QM runs its own version of systemd and Podman to isolate not only the
 applications and containers launched by systemd and Podman but systemd and
 Podman themselves.
 
-Software install into the QM environment under `/usr/lib/qm/rootfs` is
+Software install into the QM environment under `/usr/lib/qmc/rootfs` is
 automatically isolated from the host. If developers need to further
 isolate there applications from other processes in the QM they should
 use container tools like Podman.
 
-%package integration
+%package -n qmc-integration
 Summary: Integration of QM with host services
 BuildArch: noarch
 Requires: systemd
 Requires: /usr/bin/sleep
 %{?systemd_requires}
 
-%description integration
+%description -n qmc-integration
 Optional systemd services running inside QM. Install this package
 inside the QM rootfs to support e.g. wait for host network readiness.
 
@@ -113,24 +121,24 @@ inside the QM rootfs to support e.g. wait for host network readiness.
 %check
 %meson_test
 
-%pre
+%pre -n qmc
 # Stop the old generated unit before its Quadlet disappears. Store activation
-# outside /run/qm, whose contents belong to runtime cleanup.
+# outside /run/qmc, whose contents belong to runtime cleanup.
 if [ -d /run/systemd/system ]; then
-    if [ -f /etc/systemd/system/qm.service ]; then
-        echo 'QM: move the full /etc/systemd/system/qm.service override aside and migrate its settings to qm.service.d before upgrading.' >&2
+    if [ -f /etc/systemd/system/qmc.service ]; then
+        echo 'QM: move the full /etc/systemd/system/qmc.service override aside and migrate its settings to qmc.service.d before upgrading.' >&2
         exit 1
     fi
     umask 077
-    mkdir -p /run/qm-rpm-upgrade
-    : > /run/qm-rpm-upgrade/state
+    mkdir -p /run/qmc-rpm-upgrade
+    : > /run/qmc-rpm-upgrade/state
     for unit in qm.service qmc.service; do
         if systemctl is-active --quiet "$unit"; then
-            echo active >> /run/qm-rpm-upgrade/state
+            echo active >> /run/qmc-rpm-upgrade/state
             systemctl stop "$unit" || exit 1
         fi
         case "$(systemctl is-enabled "$unit" 2>/dev/null)" in
-            enabled|enabled-runtime|generated) echo enabled >> /run/qm-rpm-upgrade/state ;;
+            enabled|enabled-runtime|generated) echo enabled >> /run/qmc-rpm-upgrade/state ;;
         esac
     done
     # The old Quadlet normally removes its container on stop. Only remove a
@@ -141,24 +149,24 @@ if [ -d /run/systemd/system ]; then
     fi
 fi
 
-%post
+%post -n qmc
 %_format MODULES %{_datadir}/selinux/packages/$x.pp.bz2
 . %{_sysconfdir}/selinux/config
 %selinux_modules_install -s ${SELINUXTYPE} $MODULES
 # Execute the script to create seccomp rules after the package is installed
-/usr/share/qm/create-seccomp-rules
+/usr/share/qmc/create-seccomp-rules
 # The binary was unpacked before its new file-context rule was installed.
 /sbin/restorecon %{_bindir}/qmc
-%systemd_post qm.service qm-network-integration.service
-%sysctl_apply 00-qm-forwarding.conf 90-qm-launch.conf
+%systemd_post qmc.service qmc-network-integration.service
+%sysctl_apply 00-qmc-forwarding.conf 90-qmc-launch.conf
 
-%preun
-%systemd_preun qm.service qm-resolv-conf.path qm-resolv-conf.service qm-network-integration.service qm-signal@.service
+%preun -n qmc
+%systemd_preun qmc.service qmc-resolv-conf.path qmc-resolv-conf.service qmc-network-integration.service qmc-signal@.service
 # Preserve the prepared rootfs and application data on package removal. An
-# explicit setup --remove-qm-rootfs remains available before uninstalling.
+# explicit setup --remove-qmc-rootfs remains available before uninstalling.
 
-%postun
-%systemd_postun qm.service qm-resolv-conf.path qm-resolv-conf.service qm-network-integration.service qm-signal@.service
+%postun -n qmc
+%systemd_postun qmc.service qmc-resolv-conf.path qmc-resolv-conf.service qmc-network-integration.service qmc-signal@.service
 if [ $1 -eq 0 ]; then
    # This section executes only on package removal, not on upgrade
    . %{_sysconfdir}/selinux/config
@@ -168,60 +176,60 @@ if [ $1 -eq 0 ]; then
    fi
 fi
 
-%posttrans
+%posttrans -n qmc
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
-    if [ -f /run/qm-rpm-upgrade/state ]; then
-        if grep -q '^enabled$' /run/qm-rpm-upgrade/state; then
-            systemctl enable qm.service
+    if [ -f /run/qmc-rpm-upgrade/state ]; then
+        if grep -q '^enabled$' /run/qmc-rpm-upgrade/state; then
+            systemctl enable qmc.service
         fi
-        if grep -q '^active$' /run/qm-rpm-upgrade/state; then
-            systemctl start qm.service || echo 'QM: startup failed; see journalctl -u qm.service and the configuration migration guide.' >&2
+        if grep -q '^active$' /run/qmc-rpm-upgrade/state; then
+            systemctl start qmc.service || echo 'QM: startup failed; see journalctl -u qmc.service and the configuration migration guide.' >&2
         fi
-        rm -f /run/qm-rpm-upgrade/state
-        rmdir /run/qm-rpm-upgrade
+        rm -f /run/qmc-rpm-upgrade/state
+        rmdir /run/qmc-rpm-upgrade
     fi
 fi
 
-%post integration
-%systemd_post qm-wait-for-host-network.service
+%post -n qmc-integration
+%systemd_post qmc-wait-for-host-network.service
 
-%preun integration
-%systemd_preun qm-wait-for-host-network.service qm-signal@.path qm-signal@.target
+%preun -n qmc-integration
+%systemd_preun qmc-wait-for-host-network.service qmc-signal@.path qmc-signal@.target
 
-%postun integration
-%systemd_postun qm-wait-for-host-network.service qm-signal@.path qm-signal@.target
+%postun -n qmc-integration
+%systemd_postun qmc-wait-for-host-network.service qmc-signal@.path qmc-signal@.target
 
 #define license tag if not already defined
 %{!?_licensedir:%global license %doc}
 
-%files
+%files -n qmc
 %license LICENSE
 %doc CODE-OF-CONDUCT.md NOTICE README.md SECURITY.md
 %dir %{_datadir}/selinux
 %{_datadir}/selinux/*
-%dir %{_datadir}/qm
+%dir %{_datadir}/qmc
 %{_bindir}/qmc
-%{_datadir}/qm/qm.json
-%{_datadir}/qm/qmc.conf
-%dir %{_datadir}/qm/qmc.conf.d
+%{_datadir}/qmc/qmc.json
+%{_datadir}/qmc/qmc.conf
+%dir %{_datadir}/qmc/qmc.conf.d
 %dir %{_sysconfdir}/qmc.conf.d
-%{_datadir}/qm/containers.conf
-%{_datadir}/qm/contexts
-%{_datadir}/qm/file_contexts
-%{_datadir}/qm/setup
-%{_datadir}/qm/userns
-%{_datadir}/qm/create-seccomp-rules
-%{_datadir}/qm/qm-rootfs
-%{_datadir}/qm/qm-storage-settings
-%{_datadir}/qm/check-config-migration
-%{_unitdir}/qm.service
-%{_unitdir}/qm-resolv-conf.path
-%{_unitdir}/qm-resolv-conf.service
-%{_unitdir}/qm-signal@.service
-%{_unitdir}/qm-network-integration.service
-%{_sysctldir}/00-qm-forwarding.conf
-%{_sysctldir}/90-qm-launch.conf
+%{_datadir}/qmc/containers.conf
+%{_datadir}/qmc/contexts
+%{_datadir}/qmc/file_contexts
+%{_datadir}/qmc/setup
+%{_datadir}/qmc/userns
+%{_datadir}/qmc/create-seccomp-rules
+%{_datadir}/qmc/qmc-rootfs
+%{_datadir}/qmc/qmc-storage-settings
+%{_datadir}/qmc/check-config-migration
+%{_unitdir}/qmc.service
+%{_unitdir}/qmc-resolv-conf.path
+%{_unitdir}/qmc-resolv-conf.service
+%{_unitdir}/qmc-signal@.service
+%{_unitdir}/qmc-network-integration.service
+%{_sysctldir}/00-qmc-forwarding.conf
+%{_sysctldir}/90-qmc-launch.conf
 %{_mandir}/man8/*
 %{_mandir}/man1/qmc.*
 %{_mandir}/man5/qmc.conf.*
@@ -229,11 +237,11 @@ fi
 %ghost %dir %{_installscriptdir}/rootfs
 %ghost %{_installscriptdir}/rootfs/*
 
-%files integration
+%files -n qmc-integration
 %license LICENSE
-%{_unitdir}/qm-wait-for-host-network.service
-%{_unitdir}/qm-signal@.path
-%{_unitdir}/qm-signal@.target
+%{_unitdir}/qmc-wait-for-host-network.service
+%{_unitdir}/qmc-signal@.path
+%{_unitdir}/qmc-signal@.target
 
 %changelog
 %if %{defined autochangelog}

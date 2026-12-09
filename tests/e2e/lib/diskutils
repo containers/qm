@@ -165,7 +165,7 @@ create_qm_var_part() {
   select_disk_to_partition
 
   local slash_var
-  slash_var="/var/qm"
+  slash_var="/var/qmc"
 
   # Check is SoC aboot exist, else regular image
   if [ -e "${SOC_DISTRO_FILE}" ]; then
@@ -191,7 +191,7 @@ create_qm_var_part() {
     rsync -aqxXP ${slash_var}/* /new_var
     #if_error_exit "Error: rsync failed"
     systemctl stop var-lib-nfs-rpc_pipefs.mount
-    systemctl stop qm
+    systemctl stop qmc
     systemctl stop podman
     umount /new_var
     remove_unmounted_subdirs "${slash_var}"
@@ -205,9 +205,9 @@ create_qm_var_part() {
     #if_error_exit "Error: mount /dev/${DISK}${PART_ID} on ${slash_var} failed"
     systemctl start var-lib-nfs-rpc_pipefs.mount
     systemctl status var-lib-nfs-rpc_pipefs.mount -l
-    systemctl start qm
-    systemctl status qm
-    journalctl -xeu qm.service --no-pager
+    systemctl start qmc
+    systemctl status qmc
+    journalctl -xeu qmc.service --no-pager
   fi
 }
 

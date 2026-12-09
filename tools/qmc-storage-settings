@@ -26,9 +26,9 @@ exec_command() {
     if [ ! -f "$1" ]; then # no path, let's try ostree approach
         COMMAND="/run/osbuild/tree$1"
         if [ -f "${COMMAND}" ]; then
-	    # FIXME: support this in qm-rootfs and remove this if condition
+	    # FIXME: support this in qmc-rootfs and remove this if condition
 	    # it's a deploy/install moment in ostree
-  	    echo "/run/osbuild/tree/usr/lib/qm/rootfs"
+	    echo "/run/osbuild/tree/usr/lib/qmc/rootfs"
 	    return
         else
             echo "Exiting unable to find QM ROOTFS ${COMMAND}"
@@ -41,7 +41,7 @@ exec_command() {
 }
 
 setup_init() {
-    ROOTFS=$(exec_command "/usr/share/qm/qm-rootfs")
+    ROOTFS=$(exec_command "/usr/share/qmc/qmc-rootfs")
 
     STORAGE_CONF_PATHS=(
         "${ROOTFS}/etc/containers/storage.conf"

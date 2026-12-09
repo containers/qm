@@ -42,7 +42,7 @@ class PrepareFixture(QmcTestCase):
                 (self.subids / name).write_text("")
             for name in ("kvm", "fuse"):
                 (self.devices / name).unlink(missing_ok=True)
-        self.base = json.loads((SOURCE / "data/qm.json").read_text())
+        self.base = json.loads((SOURCE / "data/qmc.json").read_text())
         self.vendor = json.loads((SOURCE / "data/qmc.conf.in").read_text())
         self.seccomp = json.loads(
             (SOURCE / "tests/qmc/seccomp-no-rt.json").read_text()
@@ -52,7 +52,7 @@ class PrepareFixture(QmcTestCase):
         self,
         base=None,
         seccomp=None,
-        hostname="qm",
+        hostname="qmc",
         extra=(),
         env=None,
         host_resolv=False,
@@ -198,7 +198,7 @@ class BundleTests(PrepareFixture):
             self.resolv.read_text(),
         )
         self.assertIn(
-            "10.90.0.2\tqm-test qm\n",
+            "10.90.0.2\tqm-test qmc\n",
             (self.runtime / "files/hosts").read_text(),
         )
         self.assertNotIn("overlay-containers", json.dumps(config))
@@ -379,7 +379,7 @@ class BundleTests(PrepareFixture):
         mounts = {m["destination"]: m["source"] for m in config["mounts"]}
         self.assertEqual(mounts["/etc"], "/test/etc")
         self.assertEqual(mounts["/var"], "/test/var")
-        self.assertEqual(mounts["/var/tmp"], "/var/qm/tmp")
+        self.assertEqual(mounts["/var/tmp"], "/var/qmc/tmp")
 
     def test_rootfs_read_only_setting(self):
         """Apply the read-only setting independently of the OCI base flag."""
@@ -471,9 +471,9 @@ class MountTests(PrepareFixture):
         mounts = self.prepare_config()["mounts"]
         order = [m["destination"] for m in mounts]
         for destination, source in (
-            ("/etc", "/etc/qm"),
-            ("/var", "/var/qm"),
-            ("/var/tmp", "/var/qm/tmp"),
+            ("/etc", "/etc/qmc"),
+            ("/var", "/var/qmc"),
+            ("/var/tmp", "/var/qmc/tmp"),
         ):
             with self.subTest(destination=destination):
                 self.assertEqual(
@@ -1528,7 +1528,7 @@ class ResolverTests(PrepareFixture):
             "172.30.20.1\thost.containers.internal host.docker.internal\n",
             contents,
         )
-        self.assertIn("172.30.20.2\tqm-test qm\n", contents)
+        self.assertIn("172.30.20.2\tqm-test qmc\n", contents)
         inode = target.stat().st_ino
         # update_resolv uses a new configuration with default network settings.
         target.write_text("stale contents\n")
@@ -1652,7 +1652,7 @@ class ResolverTests(PrepareFixture):
             ("cleanup",),
             ("--prepare-only",),
             ("exec", "/bin/true"),
-            (str(SOURCE / "data/qm.json"),),
+            (str(SOURCE / "data/qmc.json"),),
         ):
             with self.subTest(extra=extra):
                 result = self.update_resolv(*extra)
@@ -1662,7 +1662,7 @@ class ResolverTests(PrepareFixture):
         """Check update hosts in place."""
         snapshot = self.directory / "before-truncate"
         snapshot.mkdir()
-        for hostname in ("qm", "qm-test"):
+        for hostname in ("qmc", "qm-test"):
             with self.subTest(hostname=hostname):
                 result = self.prepare(hostname=hostname)
                 self.assert_success(result)
@@ -1675,7 +1675,7 @@ class ResolverTests(PrepareFixture):
                     ),
                     contents,
                 )
-                aliases = " qm" if hostname != "qm" else ""
+                aliases = " qmc" if hostname != "qmc" else ""
                 self.assertIn(f"10.90.0.2\t{hostname}{aliases}\n", contents)
                 alias = self.directory / "bound-hosts"
                 alias.unlink(missing_ok=True)
@@ -1716,7 +1716,7 @@ class ResolverTests(PrepareFixture):
             result = self.update_resolv()
             self.assert_success(result)
             self.assertTrue(target.read_text().startswith(contents + "\n"))
-            self.assertIn("10.90.0.2\tqm-test qm\n", target.read_text())
+            self.assertIn("10.90.0.2\tqm-test qmc\n", target.read_text())
             self.assertNotIn("stale-host", target.read_text())
             if not contents:
                 self.assertNotIn("new-host", target.read_text())
@@ -1763,9 +1763,9 @@ class UserNamespaceTests(PrepareFixture):
     def test_auto_userns(self):
         """Check auto userns."""
         (self.subids / "subuid").write_text(
-            "other:100000:65536\nqm_root:1000000000:1500000000\n"
+            "other:100000:65536\nqmc_root:1000000000:1500000000\n"
         )
-        (self.subids / "subgid").write_text("qm_root:2000000000:500000000\n")
+        (self.subids / "subgid").write_text("qmc_root:2000000000:500000000\n")
         config = self.prepare_config()
         linux = config["linux"]
         for mount in config["mounts"]:
@@ -1799,12 +1799,12 @@ class UserNamespaceTests(PrepareFixture):
         """Check userns invalid or incomplete."""
         result = self.prepare(settings={"userns": "required"})
         self.assert_failure(result, "required")
-        (self.subids / "subuid").write_text("qm_root:1000000000:1000\n")
+        (self.subids / "subuid").write_text("qmc_root:1000000000:1000\n")
         result = self.prepare()
         self.assert_failure(result, "both subuid and subgid")
-        (self.subids / "subgid").write_text("qm_root:4294967290:10\n")
+        (self.subids / "subgid").write_text("qmc_root:4294967290:10\n")
         result = self.prepare()
-        self.assert_failure(result, "invalid qm_root size")
+        self.assert_failure(result, "invalid qmc_root size")
 
 
 class CleanupTests(PrepareFixture):
@@ -1814,7 +1814,7 @@ class CleanupTests(PrepareFixture):
         """Check cleanup after delete failure."""
         result = self.prepare()
         self.assert_success(result)
-        state = self.runtime / "crun/qm"
+        state = self.runtime / "crun/qmc"
         state.mkdir()
         (state / "status").touch()
         (self.runtime / "netns").touch()
@@ -1824,7 +1824,7 @@ class CleanupTests(PrepareFixture):
             "crun": {
                 "executable": "/bin/false",
                 "root": str(self.runtime / "crun"),
-                "id": "qm",
+                "id": "qmc",
             },
         }
         (self.runtime / "state.json").write_text(json.dumps(saved))
@@ -1843,7 +1843,7 @@ class CleanupTests(PrepareFixture):
         """Accept a failed delete only if the container directory is gone."""
         result = self.prepare()
         self.assert_success(result)
-        status = self.runtime / "crun/qm/status"
+        status = self.runtime / "crun/qmc/status"
         executable = self.directory / "racing-crun"
         state_file = self.runtime / "state.json"
         pin = self.runtime / "netns"
@@ -1867,7 +1867,7 @@ class CleanupTests(PrepareFixture):
                     "crun": {
                         "executable": str(executable),
                         "root": str(self.runtime / "crun"),
-                        "id": "qm",
+                        "id": "qmc",
                     },
                 }
                 state_file.write_text(json.dumps(saved))
@@ -1935,7 +1935,7 @@ class CleanupTests(PrepareFixture):
         status = root / "recorded-id/status"
         status.parent.mkdir(parents=True)
         status.touch()
-        default_status = self.runtime / "crun/qm/status"
+        default_status = self.runtime / "crun/qmc/status"
         default_status.parent.mkdir()
         default_status.touch()
         arguments = self.directory / "delete-arguments.json"
@@ -1984,7 +1984,7 @@ class CleanupTests(PrepareFixture):
                 "version": 1,
                 "netns": str(pin),
                 "network": {
-                    "owner": "qm-launch:/saved",
+                    "owner": "qmc-launch:/saved",
                     "veth": "a" * 16,
                     "nft_table": "saved",
                 },
@@ -2009,7 +2009,7 @@ class CleanupTests(PrepareFixture):
         result = self.prepare()
         self.assert_success(result)
         bundle = (self.runtime / "config.json").read_bytes()
-        status = self.runtime / "crun/qm/status"
+        status = self.runtime / "crun/qmc/status"
         status.parent.mkdir()
         status.touch()
         pin = self.runtime / "netns"
@@ -2022,7 +2022,7 @@ class CleanupTests(PrepareFixture):
                 "crun": {
                     "executable": "/bin/false",
                     "root": str(self.runtime / "crun"),
-                    "id": "qm",
+                    "id": "qmc",
                 },
             }
         )
@@ -2114,7 +2114,7 @@ class CleanupTests(PrepareFixture):
                     "crun": {
                         "executable": "/bin/false",
                         "root": str(crun),
-                        "id": "qm",
+                        "id": "qmc",
                     },
                 }
             )

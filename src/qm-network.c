@@ -599,7 +599,7 @@ static char *network_owner(const char *runtime_dir)
 	autofree char *canonical = realpath(runtime_dir, NULL);
 	if (!canonical)
 		return NULL;
-	char *owner = xasprintf("qm-launch:%s", canonical);
+	char *owner = xasprintf("qmc-launch:%s", canonical);
 	if (strlen(owner) >= sizeof(((Link *)0)->alias)) {
 		free(owner);
 		errno = ENAMETOOLONG;
@@ -695,7 +695,7 @@ NetworkState *network_prepare(const NetworkOptions *options)
 		return NULL;
 	}
 	if (!streq(forwarding, "1\n")) {
-		warnx("host IPv4 forwarding is disabled; apply 00-qm-forwarding.conf "
+		warnx("host IPv4 forwarding is disabled; apply 00-qmc-forwarding.conf "
 		      "with systemd-sysctl before launching QM");
 		return NULL;
 	}

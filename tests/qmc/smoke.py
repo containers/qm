@@ -299,7 +299,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         target = rootfs / dependency.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(dependency, target)
-    config = json.loads((SOURCE / "data/qm.json").read_text())
+    config = json.loads((SOURCE / "data/qmc.json").read_text())
     config["root"]["path"] = str(rootfs)
     config["process"]["args"] = ["/init"]
     config["process"].pop("selinuxLabel")
@@ -449,8 +449,8 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
     def assert_network_removed(runtime):
         """Check cleanup while preserving unrelated network resources."""
         links = json.loads(run("ip", "-j", "link", "show"))
-        assert "qm-veth" not in {link["ifname"] for link in links}
-        assert "qm_launch" not in run("nft", "list", "tables")
+        assert "qmc-veth" not in {link["ifname"] for link in links}
+        assert "qmc_launch" not in run("nft", "list", "tables")
         assert "unrelated" in run("nft", "list", "tables")
         assert not (runtime / "netns").exists()
         assert not (runtime / "state.json").exists()
@@ -526,7 +526,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
     )
     run(
         "/usr/lib/systemd/systemd-sysctl",
-        str(SOURCE / "systemd/00-qm-forwarding.conf"),
+        str(SOURCE / "systemd/00-qmc-forwarding.conf"),
         str(tuning),
     )
     assert forwarding_path.read_text().strip() == "1"
@@ -667,7 +667,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                     '\n'
                     '10.90.0.1\thost.containers.internal '
                     'host.docker.internal\n'
-                    '10.90.0.2\tqm-test qm\n'
+                    '10.90.0.2\tqm-test qmc\n'
                 )
             )
             assert (runtime / "files/hosts").stat().st_ino == hosts_inode
@@ -689,8 +689,8 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             flush=True,
         )
         run("ping", "-c", "1", "-W", "2", container_ip)
-        assert "masquerade" in run("nft", "list", "table", "ip", "qm_launch")
-        veth = json.loads(run("ip", "-j", "link", "show", "qm-veth"))[0]
+        assert "masquerade" in run("nft", "list", "table", "ip", "qmc_launch")
+        veth = json.loads(run("ip", "-j", "link", "show", "qmc-veth"))[0]
         eth = json.loads(
             run(
                 "nsenter",
@@ -704,7 +704,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         )[0]
         assert veth["mtu"] == eth["mtu"] == 1400
         assert veth["address"] == "02:00:0a:5a:00:01"
-        assert veth["ifalias"] == f"qm-launch:{runtime}"
+        assert veth["ifalias"] == f"qmc-launch:{runtime}"
         assert host_tuning.read_text().strip() == "1"
         assert (
             (
@@ -715,7 +715,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         )
         assert (
             (
-                pathlib.Path("/proc/sys/net/ipv4/conf/qm-veth/forwarding")
+                pathlib.Path("/proc/sys/net/ipv4/conf/qmc-veth/forwarding")
                 .read_text()
                 .strip()
             ) == "1"
@@ -725,13 +725,13 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             link["ifname"]
             for link in json.loads(run("ip", "-j", "link", "show"))
         }
-        gateway = json.loads(run("ip", "-j", "-4", "addr", "show", "qm-veth"))[
-            0
-        ]
+        gateway = json.loads(
+            run("ip", "-j", "-4", "addr", "show", "qmc-veth")
+        )[0]
         assert gateway["addr_info"][0]["local"] == "10.90.0.1"
         assert gateway["addr_info"][0]["prefixlen"] == 24
-        rules = run("nft", "list", "table", "ip", "qm_launch")
-        assert 'iifname "qm-veth"' in rules and 'oifname "qm-veth"' in rules
+        rules = run("nft", "list", "table", "ip", "qmc_launch")
+        assert 'iifname "qmc-veth"' in rules and 'oifname "qmc-veth"' in rules
         run(
             "nsenter",
             f"--net={runtime / 'netns'}",
@@ -742,17 +742,17 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             "2",
             "127.0.0.1",
         )
-        pathlib.Path("/proc/sys/net/ipv4/conf/qm-veth/rp_filter").write_text(
+        pathlib.Path("/proc/sys/net/ipv4/conf/qmc-veth/rp_filter").write_text(
             "1\n"
         )
         run(
             "/usr/lib/systemd/systemd-sysctl",
-            "--prefix=/net/ipv4/conf/qm-veth",
-            str(SOURCE / "systemd/90-qm-launch.conf"),
+            "--prefix=/net/ipv4/conf/qmc-veth",
+            str(SOURCE / "systemd/90-qmc-launch.conf"),
         )
         assert (
             (
-                pathlib.Path("/proc/sys/net/ipv4/conf/qm-veth/rp_filter")
+                pathlib.Path("/proc/sys/net/ipv4/conf/qmc-veth/rp_filter")
                 .read_text()
                 .strip()
             ) == "2"
@@ -876,7 +876,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         def late_network_up():
             """Check whether the background job brought up the host veth."""
             result = subprocess.run(
-                ["ip", "-j", "link", "show", "qm-veth"],
+                ["ip", "-j", "link", "show", "qmc-veth"],
                 text=True,
                 capture_output=True,
             )
@@ -893,7 +893,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             ("ip",),
             ("nsenter", f"--net={runtime / 'netns'}", "ip"),
         ):
-            name = "qm-veth" if command == ("ip",) else "eth0"
+            name = "qmc-veth" if command == ("ip",) else "eth0"
             assert (
                 (
                     json.loads(
@@ -1008,16 +1008,16 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         # Negative controls prove that neither SYN nor SYN+ACK clamping is
         # redundant.
         for direction in ("iifname", "oifname"):
-            run("nft", "flush", "chain", "ip", "qm_launch", "forward_mss")
+            run("nft", "flush", "chain", "ip", "qmc_launch", "forward_mss")
             run(
                 "nft",
                 "add",
                 "rule",
                 "ip",
-                "qm_launch",
+                "qmc_launch",
                 "forward_mss",
                 (
-                    f'{direction} "qm-veth" tcp flags syn '
+                    f'{direction} "qmc-veth" tcp flags syn '
                     'tcp option maxseg size set rt mtu'
                 ),
             )
@@ -1034,10 +1034,10 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             "add",
             "rule",
             "ip",
-            "qm_launch",
+            "qmc_launch",
             "forward_mss",
             (
-                'iifname "qm-veth" tcp flags syn '
+                'iifname "qmc-veth" tcp flags syn '
                 'tcp option maxseg size set rt mtu'
             ),
         )
@@ -1078,7 +1078,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             "ip",
             "unrelated",
             "forward",
-            'iifname "qm-veth" ip saddr 10.90.0.0/24 accept',
+            'iifname "qmc-veth" ip saddr 10.90.0.0/24 accept',
         )
         run(
             "nft",
@@ -1087,7 +1087,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             "ip",
             "unrelated",
             "forward",
-            'oifname "qm-veth" ct state established,related accept',
+            'oifname "qmc-veth" ct state established,related accept',
         )
         run(
             "nsenter",
@@ -1106,9 +1106,9 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                 'add table ip unrelated\n'
                 'add chain ip unrelated forward { type filter hook forward '
                 'priority filter + 10; policy drop; }\n'
-                'add rule ip unrelated forward iifname "qm-veth" ip saddr '
+                'add rule ip unrelated forward iifname "qmc-veth" ip saddr '
                 '10.90.0.0/24 accept\n'
-                'add rule ip unrelated forward oifname "qm-veth" ct state '
+                'add rule ip unrelated forward oifname "qmc-veth" ct state '
                 'established,related accept\n'
             ),
             text=True,
@@ -1296,11 +1296,11 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
     process, runtime = launch(
         "sysctl-failure",
         launcher=LAUNCHER.parent.parent / "tests/qmc/test-launch-network",
-        env={"QM_TEST_SYSCTL_FAIL": "net/ipv4/conf/qm-veth/forwarding"},
+        env={"QM_TEST_SYSCTL_FAIL": "net/ipv4/conf/qmc-veth/forwarding"},
     )
     stdout, stderr = process.communicate(timeout=10)
     assert process.returncode == -signal.SIGKILL, (stdout, stderr)
-    assert "set sysctl net/ipv4/conf/qm-veth/forwarding" in stderr, stderr
+    assert "set sysctl net/ipv4/conf/qmc-veth/forwarding" in stderr, stderr
     assert "QM network setup failed" in stderr, stderr
     run(str(LAUNCHER), "cleanup", "--runtime-dir", str(runtime))
     assert_network_removed(runtime)
@@ -1309,14 +1309,14 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
     # Existing objects are not ours just because their names match.
     for kind in ("interface", "table"):
         if kind == "interface":
-            run("ip", "link", "add", "qm-veth", "type", "dummy")
+            run("ip", "link", "add", "qmc-veth", "type", "dummy")
         else:
             run(
                 "nft",
                 "add",
                 "table",
                 "ip",
-                "qm_launch",
+                "qmc_launch",
                 '{ comment "foreign"; }',
             )
         try:
@@ -1331,17 +1331,17 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                 runtime / ".lock"
             ]
             if kind == "interface":
-                run("ip", "link", "show", "qm-veth")
+                run("ip", "link", "show", "qmc-veth")
             else:
                 assert "foreign" in run(
-                    "nft", "list", "table", "ip", "qm_launch"
+                    "nft", "list", "table", "ip", "qmc_launch"
                 )
             assert "unrelated" in run("nft", "list", "tables")
         finally:
             if kind == "interface":
-                run("ip", "link", "delete", "qm-veth")
+                run("ip", "link", "delete", "qmc-veth")
             else:
-                run("nft", "delete", "table", "ip", "qm_launch")
+                run("nft", "delete", "table", "ip", "qmc_launch")
     print(
         "Setup preserves interfaces and tables owned by other applications",
         flush=True,
@@ -1352,8 +1352,8 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
     runtime = directory / "runtime-cleanup-warning"
     runtime.mkdir(mode=0o700)
     old_crun = directory / "old-crun"
-    (old_crun / "qm").mkdir(parents=True)
-    (old_crun / "qm/status").touch()
+    (old_crun / "qmc").mkdir(parents=True)
+    (old_crun / "qmc/status").touch()
     (runtime / "state.json").write_text(
         json.dumps(
             {
@@ -1362,7 +1362,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                 "crun": {
                     "executable": "/bin/false",
                     "root": str(old_crun),
-                    "id": "qm",
+                    "id": "qmc",
                 },
             }
         )
@@ -1438,7 +1438,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         with (runtime / "netns").open() as namespace_pin:
             run("umount", "--lazy", str(runtime / "netns"))
             (runtime / "netns").unlink()
-            run("ip", "link", "set", "qm-veth", "alias", "another owner")
+            run("ip", "link", "set", "qmc-veth", "alias", "another owner")
             result = subprocess.run(
                 [str(LAUNCHER), "cleanup", "--runtime-dir", str(runtime)],
                 text=True,
@@ -1447,11 +1447,11 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             assert result.returncode == 1, result.stderr
             assert "another owner" in result.stderr
             assert (runtime / "state.json").exists()
-            assert "qm_launch" not in run("nft", "list", "tables")
-            run("ip", "link", "show", "qm-veth")
+            assert "qmc_launch" not in run("nft", "list", "tables")
+            run("ip", "link", "show", "qmc-veth")
             # An empty alias represents interruption between creation and
             # tagging.
-            run("ip", "link", "set", "qm-veth", "alias", "")
+            run("ip", "link", "set", "qmc-veth", "alias", "")
             run(str(LAUNCHER), "cleanup", "--runtime-dir", str(runtime))
             assert_network_removed(runtime)
         process.communicate(timeout=5)
@@ -1521,7 +1521,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             environment["QM_TEST_NFT_FAIL"] = "1"
         if attempt == "async-host-failure":
             environment["QM_TEST_SYSCTL_FAIL"] = (
-                "net/ipv4/conf/qm-veth/forwarding"
+                "net/ipv4/conf/qmc-veth/forwarding"
             )
         if attempt == "async-crun-failure":
             config["process"]["args"] = ["/missing-init"]
@@ -1582,13 +1582,13 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                     ) == "crun"
                 )
                 if kinds[0] == "LINK":
-                    assert "qm-veth" not in run("ip", "link", "show")
+                    assert "qmc-veth" not in run("ip", "link", "show")
                 else:
                     link = json.loads(
-                        run("ip", "-j", "link", "show", "qm-veth")
+                        run("ip", "-j", "link", "show", "qmc-veth")
                     )[0]
                     assert "UP" not in link["flags"], link
-                assert "qm_launch" not in run("nft", "list", "tables")
+                assert "qmc_launch" not in run("nft", "list", "tables")
                 if attempt == "parent-crash":
                     process.kill()
                 elif attempt == "job-crash":
@@ -1626,16 +1626,16 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
                     )
                     assert int(nft_pid_file.read_text()) == worker_pid
                     link = json.loads(
-                        run("ip", "-j", "link", "show", "qm-veth")
+                        run("ip", "-j", "link", "show", "qmc-veth")
                     )[0]
                     assert "UP" not in link["flags"], link
-                    assert "qm_launch" not in run("nft", "list", "tables")
+                    assert "qmc_launch" not in run("nft", "list", "tables")
                     os.write(nft_fd, b"1")
 
                     def network_up():
                         """Network up."""
                         result = subprocess.run(
-                            ["ip", "-j", "link", "show", "qm-veth"],
+                            ["ip", "-j", "link", "show", "qmc-veth"],
                             text=True,
                             capture_output=True,
                         )
@@ -1714,7 +1714,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         def configured_network_up():
             """Check whether the configured host veth is up."""
             result = subprocess.run(
-                ["ip", "-j", "link", "show", "qm-veth"],
+                ["ip", "-j", "link", "show", "qmc-veth"],
                 text=True,
                 capture_output=True,
             )
@@ -1727,15 +1727,15 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             )
 
         wait_until(configured_network_up)
-        gateway = json.loads(run("ip", "-j", "-4", "addr", "show", "qm-veth"))[
-            0
-        ]
+        gateway = json.loads(
+            run("ip", "-j", "-4", "addr", "show", "qmc-veth")
+        )[0]
         assert gateway["addr_info"][0]["local"] == "172.30.20.1"
         assert gateway["addr_info"][0]["prefixlen"] == 28
         routes = run("nsenter", f"--net={runtime / 'netns'}", "ip", "route")
         assert "default via 172.30.20.1 dev eth0" in routes, routes
         assert "172.30.20.0/28 dev eth0" in routes, routes
-        rules = run("nft", "list", "table", "ip", "qm_launch")
+        rules = run("nft", "list", "table", "ip", "qmc_launch")
         assert "172.30.20.0/28" in rules, rules
         run("ping", "-c", "1", "-W", "2", "172.30.20.2")
         assert_masquerading(
@@ -1754,7 +1754,7 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
             "/init",
             "--read-hosts",
         )
-        assert "172.30.20.2\tqm-net-test qm\n" in contents
+        assert "172.30.20.2\tqm-net-test qmc\n" in contents
         assert (
             "172.30.20.1\thost.containers.internal host.docker.internal\n"
             in contents
@@ -1933,8 +1933,8 @@ with tempfile.TemporaryDirectory(prefix="qm-launch-smoke-") as temporary:
         private_etc = shifted / "host-etc"
         private_etc.mkdir()
         shutil.copy2("/etc/hosts", private_etc / "hosts")
-        (private_etc / "subuid").write_text("qm_root:1000:4096\n")
-        (private_etc / "subgid").write_text("qm_root:2000:4096\n")
+        (private_etc / "subuid").write_text("qmc_root:1000:4096\n")
+        (private_etc / "subgid").write_text("qmc_root:2000:4096\n")
         run("mount", "--bind", str(private_etc), "/etc")
         try:
             shifted_root = shifted / "rootfs"

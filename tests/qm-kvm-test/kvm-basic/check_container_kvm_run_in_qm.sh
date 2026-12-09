@@ -20,14 +20,14 @@ verify_kvm_exposed_to_qm() {
 copy_kvm_configuration() {
     info_message "copy_kvm_configuration(): Copy kvm container quadlet and qm drop-in to host."
 
-    quadlet_dir="/etc/qm/containers/systemd/"
+    quadlet_dir="/etc/qmc/containers/systemd/"
     dropin_dir="/etc/qmc.conf.d/"
 
     if [ ! -d "${dropin_dir}" ]; then
         exec_cmd "mkdir -p ${dropin_dir}"
     fi
 
-    cp "${TMT_TREE}/data/qmc.conf.d/60-qm-kvm.conf" "$dropin_dir"
+    cp "${TMT_TREE}/data/qmc.conf.d/60-qmc-kvm.conf" "$dropin_dir"
     cp "${TMT_TREE}/subsystems/kvm/etc/containers/systemd/kvm.container" "$quadlet_dir"
     info_message "PASS: Copy configuration finished."
 }
@@ -62,14 +62,14 @@ wait_for_service_active() {
 verify_configuration() {
     info_message "verify_configuration(): Verify the kvm container quadlet and qm drop-in exist."
 
-    qm_dropin_file="$dropin_dir""60-qm-kvm.conf"
+    qm_dropin_file="$dropin_dir""60-qmc-kvm.conf"
     kvm_quadlet_file="$quadlet_dir""kvm.container"
 
-    # Check 60-qm-kvm.conf
+    # Check 60-qmc-kvm.conf
     if [ -f $qm_dropin_file ];then
-        info_message "PASS: 60-qm-kvm.conf exist."
+        info_message "PASS: 60-qmc-kvm.conf exist."
     else
-        info_message "FAIL: 60-qm-kvm.conf dose not exist."
+        info_message "FAIL: 60-qmc-kvm.conf dose not exist."
         exit 1
 
     fi
@@ -96,7 +96,7 @@ check_kvm_service_running () {
     info_message "check_kvm_service_running(): Verify the kvm service is active in qm."
 
     exec_cmd "systemctl daemon-reload"
-    exec_cmd "systemctl restart qm"
+    exec_cmd "systemctl restart qmc"
     # Waiting for qm to start
     wait_for_service_active "" qm
     # Waiting for kvm in qm to start
@@ -115,7 +115,7 @@ check_kvm_service_running () {
 check_container_vm_accessible () {
     info_message "check_container_vm_accessible(): Verify the container VM is accessible."
 
-    network_namespace=/run/qm/netns
+    network_namespace=/run/qmc/netns
     login_vm_cmd="nsenter --net=$network_namespace sshpass -p fedora ssh -tt \
     -oStrictHostKeyChecking=no -oUserKnownHostsFile=/dev/null fedora@localhost -p 2226"
 

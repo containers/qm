@@ -58,7 +58,7 @@ create_stub_systemd_srv "" "qm" "${srvs_qm[@]}"
 
 # Run verification for QM
 for service in "${srvs_qm[@]}"; do
-    bluechictl list-units qm.localrootfs --filter \
+    bluechictl list-units qmc.localrootfs --filter \
     "*${service}*" | grep active
     if_error_exit "QM ${service} service is not in running state"
 done

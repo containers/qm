@@ -33,7 +33,7 @@
         "soft": 409600
       }
     ],
-    "selinuxLabel": "system_u:system_r:qm_t:s0"
+    "selinuxLabel": "system_u:system_r:qmc_t:s0"
   },
   "root": {
     "readonly": true
@@ -308,6 +308,6 @@
       "/proc/sys",
       "/proc/sysrq-trigger"
     ],
-    "mountLabel": "system_u:object_r:qm_file_t:s0"
+    "mountLabel": "system_u:object_r:qmc_file_t:s0"
   }
 }

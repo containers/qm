@@ -37,7 +37,7 @@ Install the built QM RPM and prepare its default rootfs first. Keep SELinux
 **enforcing**. The test needs Python 3, nftables, rootfs `curl`/`getent`, network
 connectivity, and a preloaded local nested image with `/bin/sh` and `sleep`.
 For user namespaces, prepare rootfs and writable etc/var ownership on disk to
-match the subordinate-ID ranges configured by `/usr/share/qm/userns enable`,
+match the subordinate-ID ranges configured by `/usr/share/qmc/userns enable`,
 as automotive-image-builder does. The runtime filesystem must support ID mapped
 mounts. The test reads the configured etc path, so it can also exercise custom
 setup locations.
@@ -46,7 +46,7 @@ setup locations.
 python3 tests/qmc/installed-service.py --nested-image localhost/qm-test:latest
 ```
 
-The test uses the actual `qm.service` and defaults to userns required. To check
+The test uses the actual `qmc.service` and defaults to userns required. To check
 userns off, use `--userns-mode off` with a separately prepared unshifted fixture.
 It never switches the same storage between modes. It restores its test-owned
 configuration, restarts QM and must run on a disposable machine. Each command

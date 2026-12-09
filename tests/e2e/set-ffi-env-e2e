@@ -40,14 +40,14 @@ source "${SCRIPT_DIR}"/lib/repoutils
 # Configuration Constants
 readonly BLUECHI_CONTROLLER_CONF="/etc/bluechi/controller.conf"
 readonly BLUECHI_AGENT_CONF="/etc/bluechi/agent.conf.d/agent.conf"
-readonly QM_BLUECHI_AGENT_CONF="/etc/qm/bluechi/agent.conf.d/agent.conf"
+readonly QM_BLUECHI_AGENT_CONF="/etc/qmc/bluechi/agent.conf.d/agent.conf"
 readonly QM_CONTAINER_DROPIN_DIR="/etc/qmc.conf.d"
 readonly BLUECHI_SOCKET_DROPIN="${QM_CONTAINER_DROPIN_DIR}/bluechi-socket.conf"
 readonly BLUECHI_SOCKET_HOST="/run/bluechi/bluechi.sock"
 readonly BLUECHI_SOCKET_CONTAINER="/run/bluechi.sock"
 readonly DEFAULT_NODE_NAME="localrootfs"
 readonly DEFAULT_HOSTNAME="localrootfs"
-readonly QM_SETUP_SCRIPT="/usr/share/qm/setup"
+readonly QM_SETUP_SCRIPT="/usr/share/qmc/setup"
 
 # GLOBALS
 export CONFIG_NODE_AGENT_PATH="/etc/bluechi/agent.conf.d/agent.conf"
@@ -64,7 +64,7 @@ export QC_SOC="${QC_SOC_TYPE:-SA8775P}"
 export SOC_DISTRO_FILE="${SOC_FILE:-/sys/devices/soc0/machine}"
 export QC_SOC_DISK="${QC_DISK_NAME:-sde}"
 export OS_DISTRO="${CS_DISTRO:-}"
-export QM_CTR_CFG="${QM_CNTR_CONFIG:-/etc/qm/containers/containers.conf}"
+export QM_CTR_CFG="${QM_CNTR_CONFIG:-/etc/qmc/containers/containers.conf}"
 export U_NOFILE_PRCTG=${NOFILE_RATIO:-50}
 export U_NPROC_PRCTG=${NPROC_RATIO:-75}
 
@@ -99,7 +99,7 @@ Usage: ./set-ffi-env-e2e [OPTIONS]
         Specify which branch the GitHub repo will be set. Requires --qm-setup-from-gh-url
 
 --set-qm-disk-part
-        Specify if disk partition neede for /var/qm needed
+        Specify if disk partition neede for /var/qmc needed
 
 --use-qm-copr
         Specify to install rpms from @centos-automotive-sig/qm-next copr
@@ -223,13 +223,13 @@ report_execution_time() {
 
 # Check if QM is already installed and active
 check_qm_installation_status() {
-    if ! rpm -q qm &>/dev/null; then
+    if ! rpm -q qmc &>/dev/null; then
         warning_message "QM package not found, proceeding with installation"
         return  # QM not installed, continue with installation
     fi
 
     local qm_status
-    qm_status="$(systemctl is-enabled qm 2>&1)"
+    qm_status="$(systemctl is-enabled qmc 2>&1)"
     local os_distro=""
 
       if [ -f /etc/os-release ]; then
@@ -237,11 +237,11 @@ check_qm_installation_status() {
     fi
 
     if [ "$qm_status" == "generated" ]; then
-        if [ "$(systemctl is-active qm)" == "active" ]; then
+        if [ "$(systemctl is-active qmc)" == "active" ]; then
             section_header "QM Enabled and Active"
             exit 0
         fi
-        if test -d /var/qm -a -d /etc/qm -a -z "$os_distro"; then
+        if test -d /var/qmc -a -d /etc/qmc -a -z "$os_distro"; then
             section_header "QM Enabled and not Active"
             exit 1
         fi
@@ -270,7 +270,7 @@ gen_bluechi_controller_config() {
 
     cat << EOF
 [bluechi-controller]
-AllowedNodeNames=qm.${node_name},${node_name}
+AllowedNodeNames=qmc.${node_name},${node_name}
 UseTCP=${use_tcp}
 LogLevel=${log_level}
 LogTarget=${log_target}
@@ -335,7 +335,7 @@ setup_bluechi_services() {
     section_header "Setup qm services, start bluechi services"
     start_services bluechi-controller bluechi-agent
 
-    restart_services qm
+    restart_services qmc
 }
 
 # Configure QM container's BlueChi agent

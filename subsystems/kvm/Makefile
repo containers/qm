@@ -15,7 +15,7 @@ dist: ##             - Creates the QM kvm package
 		README.md \
 		SECURITY.md \
 		LICENSE \
-		data/qmc.conf.d/60-qm-kvm.conf \
+		data/qmc.conf.d/60-qmc-kvm.conf \
 		subsystems/kvm/etc/containers/systemd/kvm.container
 	mv $(TMPDIR)/qm-kvm-$(VERSION).tar.gz $(ROOTDIR)/rpm
 

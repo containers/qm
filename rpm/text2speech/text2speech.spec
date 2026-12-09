@@ -10,7 +10,7 @@ Source0: %{url}/archive/qm-text2speech-%{version}.tar.gz
 BuildArch: noarch
 
 # Runtime dependencies
-Requires: qm >= %{version}
+Requires: qmc >= %{version}
 Requires: qm-mount-bind-sound
 Requires: espeak
 
@@ -25,7 +25,7 @@ This subpackage provides a drop-in configuration for the QM environment to enabl
 %install
 
 %post
-dnf install  --setopt=reposdir=/etc/yum.repos.d  --installroot /usr/lib/qm/rootfs/ espeak-ng
+dnf install  --setopt=reposdir=/etc/yum.repos.d  --installroot /usr/lib/qmc/rootfs/ espeak-ng
 
 %files
 %license LICENSE

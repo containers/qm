@@ -36,7 +36,7 @@ class LifecycleTests(QmcTestCase):
         self.config.write_text(
             json.dumps(
                 {
-                    "base-config": str(SOURCE / "data/qm.json"),
+                    "base-config": str(SOURCE / "data/qmc.json"),
                     "rootfs": "/unused",
                     "seccomp": str(SOURCE / "tests/qmc/seccomp-no-rt.json"),
                     "userns": "off",

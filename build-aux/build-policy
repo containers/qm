@@ -9,5 +9,5 @@ shift 2
 workdir=$(mktemp -d ./policy.XXXXXX)
 trap 'rm -rf "$workdir"' EXIT
 cp "$@" "$workdir/"
-"$make" -C "$workdir" -f /usr/share/selinux/devel/Makefile qm.pp
-bzip2 -c -9 "$workdir/qm.pp" > "$output"
+"$make" -C "$workdir" -f /usr/share/selinux/devel/Makefile qmc.pp
+bzip2 -c -9 "$workdir/qmc.pp" > "$output"

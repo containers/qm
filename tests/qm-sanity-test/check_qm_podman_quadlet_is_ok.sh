@@ -6,10 +6,10 @@ source ../e2e/lib/utils
 # Verify podman run and exec container inside qm with service file
 check_qm_podman_quadlet_is_ok(){
     info_message "check_qm_podman_quadlet_is_ok(): \
-    prepare quadlet files for qm-sanity-test.container"
-    cat > "/etc/qm/containers/systemd/qm-sanity-test.container" <<EOF
+    prepare quadlet files for qmc-sanity-test.container"
+    cat > "/etc/qmc/containers/systemd/qmc-sanity-test.container" <<EOF
 [Unit]
-Description=the qm-sanity-test sleep container
+Description=the qmc-sanity-test sleep container
 After=local-fs.target
 
 [Container]
@@ -20,14 +20,14 @@ Exec=sleep 1000
 # Start by default on boot
 WantedBy=multi-user.target default.target
 EOF
-    info_message "check_qm_podman_quadlet_is_ok(): qm-sanity-test container reload & restart"
+    info_message "check_qm_podman_quadlet_is_ok(): qmc-sanity-test container reload & restart"
     exec_cmd "qmc exec systemctl daemon-reload"
-    if ! exec_cmd "qmc exec systemctl start qm-sanity-test" --return; then
-        qmc exec systemctl status --no-pager --full qm-sanity-test || true
-        qmc exec journalctl --boot --no-pager --unit qm-sanity-test --lines 100 || true
+    if ! exec_cmd "qmc exec systemctl start qmc-sanity-test" --return; then
+        qmc exec systemctl status --no-pager --full qmc-sanity-test || true
+        qmc exec journalctl --boot --no-pager --unit qmc-sanity-test --lines 100 || true
         exit 1
     fi
-    exec_cmd "qmc exec systemctl status qm-sanity-test | grep -i started"
+    exec_cmd "qmc exec systemctl status qmc-sanity-test | grep -i started"
     exec_cmd "qmc exec podman run fedora echo Hello QM"
     info_message "PASS: check_qm_podman_quadlet_is_ok()"
     exit 0

@@ -27,7 +27,7 @@ class ExecTests(QmcTestCase):
     def setUp(self):
         """Create an isolated fixture for each test."""
         super().setUp()
-        state = self.runtime / "crun/qm"
+        state = self.runtime / "crun/qmc"
         state.mkdir(parents=True)
         for path in (
             self.runtime / "config.json",
@@ -88,7 +88,7 @@ class ExecTests(QmcTestCase):
                         str(self.runtime / "crun"),
                         "--cgroup-manager=cgroupfs",
                         "exec",
-                        "qm",
+                        "qmc",
                         *arguments,
                     ],
                 )
@@ -121,7 +121,7 @@ class ExecTests(QmcTestCase):
                 self.assertEqual(result.returncode, 23, result.stderr)
                 if options:
                     self.assertEqual(
-                        output["argv"][-3:], ["--tty", "qm", "/bin/bash"]
+                        output["argv"][-3:], ["--tty", "qmc", "/bin/bash"]
                     )
                     self.assertIsNone(output["stdin"])
                 else:
@@ -136,12 +136,12 @@ class ExecTests(QmcTestCase):
         result = self.qmc("exec", "--", "/bin/true", input="")
         self.assertEqual(result.returncode, 23, result.stderr)
         self.assertEqual(
-            json.loads(result.stdout)["argv"][-2:], ["qm", "/bin/true"]
+            json.loads(result.stdout)["argv"][-2:], ["qmc", "/bin/true"]
         )
 
     def test_runtime_directory_environment(self):
         """Check runtime directory environment."""
-        (self.runtime / "crun/qm/status").unlink()
+        (self.runtime / "crun/qmc/status").unlink()
         (self.runtime / "state.json").write_text(
             json.dumps({"version": 1, "netns": str(self.runtime / "netns")})
         )
@@ -174,7 +174,7 @@ class ExecTests(QmcTestCase):
                 ["cleanup", "exec", "/bin/bash"],
                 "cleanup takes no positional arguments",
             ),
-            (["cleanup", "--hostname", "qm"], "unrecognized option"),
+            (["cleanup", "--hostname", "qmc"], "unrecognized option"),
             (["unknown"], "unknown command"),
         ]
         for arguments, message in cases:
@@ -269,7 +269,7 @@ class ExecTests(QmcTestCase):
         result = self.qmc("exec", "/bin/bash")
         self.assert_failure(result, "exec /usr/bin/crun", status=1)
         self.assertTrue((self.runtime / "netns").exists())
-        self.assertTrue((self.runtime / "crun/qm/status").exists())
+        self.assertTrue((self.runtime / "crun/qmc/status").exists())
 
 
 unittest.main()

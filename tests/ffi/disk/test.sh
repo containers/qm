@@ -5,7 +5,7 @@
 . ../common/prepare.sh
 
 check_var_partition(){
-   name_of_qm_var_partition="part /var/qm"
+   name_of_qm_var_partition="part /var/qmc"
 
    # In the ostree image
    if stat /run/ostree-booted > /dev/null 2>&1; then
@@ -15,7 +15,7 @@ check_var_partition(){
       local release_id
       release_id=$(grep -oP '(?<=^ID=)\w+' <<< "$(tr -d '"' < /etc/os-release)")
       if [[ "$release_id" == "centos" ]]; then
-         name_of_qm_var_partition="part /usr/lib/qm/rootfs/var"
+         name_of_qm_var_partition="part /usr/lib/qmc/rootfs/var"
       fi
    fi
 
@@ -58,5 +58,5 @@ ls -lh /root/file.lock
 info_message "PASS: The disk in qm is full, host is not affected."
 
 # Calling cleanup QM directory to workaround exit code once
-# /var/qm disk is full.
+# /var/qmc disk is full.
 qmc exec /bin/bash -c 'podman  rmi -i -f --all; echo $?'

@@ -44,7 +44,7 @@ usermod() {
     printf 'usermod %s\n' "$*" >> "$TEST_ROOT/calls"
     local file=subuid
     [ "$2" != --add-subgids ] || file=subgid
-    printf 'qm_root:65536:65536\n' >> "$TEST_ROOT/etc/$file"
+    printf 'qmc_root:65536:65536\n' >> "$TEST_ROOT/etc/$file"
 }
 """ + commands
         return subprocess.run(
@@ -58,15 +58,15 @@ usermod() {
         """Check enable repeat and disable."""
         result = self.run_functions("enable; enable")
         self.assertEqual(result.returncode, 0, result.stderr)
-        config = self.root / "etc/qmc.conf.d/qm-user-namespaces.conf"
+        config = self.root / "etc/qmc.conf.d/qmc-user-namespaces.conf"
         self.assertEqual(
             json.loads(config.read_text()), {"userns": "required"}
         )
-        accounts = (self.root / "etc/sysusers.d/qm-sysusers.conf").read_text()
-        self.assertIn("qm_root      65536:65536", accounts)
-        self.assertIn("qm_app      66536:66536", accounts)
-        self.assertIn("qm_nobody      131070:131070", accounts)
-        self.assertIn("g     qm_nobody     131070", accounts)
+        accounts = (self.root / "etc/sysusers.d/qmc-sysusers.conf").read_text()
+        self.assertIn("qmc_root      65536:65536", accounts)
+        self.assertIn("qmc_app      66536:66536", accounts)
+        self.assertIn("qmc_nobody      131070:131070", accounts)
+        self.assertIn("g     qmc_nobody     131070", accounts)
         calls = (self.root / "calls").read_text()
         self.assertEqual(calls.count("usermod"), 2)
         self.assertIn("65536-131071", calls)
@@ -74,7 +74,7 @@ usermod() {
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(config.read_text()), {"userns": "off"})
         self.assertFalse(
-            (self.root / "etc/sysusers.d/qm-sysusers.conf").exists()
+            (self.root / "etc/sysusers.d/qmc-sysusers.conf").exists()
         )
         for name in ("subuid", "subgid"):
             self.assertEqual(
@@ -90,7 +90,7 @@ usermod() {
         self.assertEqual(
             json.loads(
                 (
-                    self.root / "etc/qmc.conf.d/qm-user-namespaces.conf"
+                    self.root / "etc/qmc.conf.d/qmc-user-namespaces.conf"
                 ).read_text()
             ),
             {"userns": "off"},
@@ -101,7 +101,7 @@ usermod() {
         result = self.run_functions("usermod() { return 23; }; enable")
         self.assertEqual(result.returncode, 23)
         self.assertFalse(
-            (self.root / "etc/qmc.conf.d/qm-user-namespaces.conf").exists()
+            (self.root / "etc/qmc.conf.d/qmc-user-namespaces.conf").exists()
         )
 
 

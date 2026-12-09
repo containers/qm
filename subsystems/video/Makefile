@@ -15,7 +15,7 @@ dist: ##             - Creates the QM video package
 		README.md \
 		SECURITY.md \
 		LICENSE \
-		data/qmc.conf.d/60-qm-video.conf \
+		data/qmc.conf.d/60-qmc-video.conf \
 		subsystems/video/etc/containers/systemd/rear-camera.container
 	mv $(TMPDIR)/qm-video-$(VERSION).tar.gz $(ROOTDIR)/rpm
 
