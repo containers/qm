@@ -142,7 +142,7 @@ Skipped privileged fixtures are reported by unittest. The installed-service test
 requires SELinux enforcing and exercises local nested workloads with user
 namespaces both disabled and required. Existing TMT/FFI tests remain separate.
 
-The outer launcher and its cleanup state use `/run/qm`; application Podman state
+The outer launcher and its cleanup state use `/run/qmc`; application Podman state
 inside QM remains managed by Podman. Changes to runtime behavior should include
 focused regressions in `tests/qmc/` and an installed-service VM run when relevant.
 

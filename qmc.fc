@@ -1,0 +1,18 @@
+/usr/bin/qmc	gen_context(system_u:object_r:container_runtime_exec_t,s0)
+/usr/lib/qmc(/.*)?	gen_context(system_u:object_r:qmc_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers(/.*)?	gen_context(system_u:object_r:qmc_container_var_lib_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay-layers(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2-layers(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay-images(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2-images(/.*)?	gen_context(system_u:object_r:qmc_container_ro_file_t,s0)
+/var/qmc(/.*)?	gen_context(system_u:object_r:qmc_file_t,s0)
+/etc/qmc(/.*)?	gen_context(system_u:object_r:qmc_file_t,s0)
+
+# File context for ipc programs
+/usr/lib/qmc/rootfs/run/ipc(/.*)?	gen_context(system_u:object_r:ipc_var_run_t,s0)
+/run/ipc(/.*)?	gen_context(system_u:object_r:ipc_var_run_t,s0)
+
+# File context for bluechi-agent inside QM
+/usr/lib/qmc/rootfs/usr/libexec/bluechi-agent	--	gen_context(system_u:object_r:qmc_bluechi_agent_exec_t,s0)

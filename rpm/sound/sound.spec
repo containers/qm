@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 # Define the rootfs macros
-%define qm_sysconfdir %{_sysconfdir}/qm
+%define qm_sysconfdir %{_sysconfdir}/qmc
 
 Name: qm-sound
 Version: %{version}
@@ -12,7 +12,7 @@ URL: https://github.com/containers/qm
 Source0: %{url}/archive/qm-sound-%{version}.tar.gz
 BuildArch: noarch
 
-Requires: qm >= %{version}
+Requires: qmc >= %{version}
 
 %description
 This subpackage installs a drop-in configuration for QM containers,
@@ -28,19 +28,19 @@ the container and nested containers.
 %install
 # Install drop-in configuration for /dev/snd
 # Create the directory for drop-in configurations
-install -d %{buildroot}%{_datadir}/qm/qmc.conf.d
+install -d %{buildroot}%{_datadir}/qmc/qmc.conf.d
 install -d %{buildroot}%{qm_sysconfdir}/containers/systemd
 
 install -m 644 %{_builddir}/qm-sound-%{version}/subsystems/sound/etc/containers/systemd/audio.container \
     %{buildroot}%{qm_sysconfdir}/containers/systemd/audio.container
 # Install the sound drop-in configuration file
-install -m 644 %{_builddir}/qm-sound-%{version}/data/qmc.conf.d/60-qm-sound.conf \
-    %{buildroot}%{_datadir}/qm/qmc.conf.d/60-qm-sound.conf
+install -m 644 %{_builddir}/qm-sound-%{version}/data/qmc.conf.d/60-qmc-sound.conf \
+    %{buildroot}%{_datadir}/qmc/qmc.conf.d/60-qmc-sound.conf
 
 %files
 %license LICENSE
 %doc README.md SECURITY.md
-%{_datadir}/qm/qmc.conf.d/60-qm-sound.conf
+%{_datadir}/qmc/qmc.conf.d/60-qmc-sound.conf
 %{qm_sysconfdir}/containers/systemd/audio.container
 
 %changelog

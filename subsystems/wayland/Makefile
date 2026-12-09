@@ -10,12 +10,12 @@ WAYLAND_FILES = \
 	subsystems/wayland/README.md \
 	SECURITY.md \
 	LICENSE \
-	subsystems/wayland/50-qm-wayland.preset \
-	subsystems/wayland/etc/containers/systemd/qm-dbus-broker.container \
+	subsystems/wayland/50-qmc-wayland.preset \
+	subsystems/wayland/etc/containers/systemd/qmc-dbus-broker.container \
 	subsystems/wayland/etc/containers/systemd/wayland-compositor.container \
 	subsystems/wayland/etc/pam.d/systemd-user \
 	subsystems/wayland/etc/pam.d/wayland-autologin \
-	subsystems/wayland/etc/systemd/system/qm-dbus.socket \
+	subsystems/wayland/etc/systemd/system/qmc-dbus.socket \
 	subsystems/wayland/etc/systemd/system/wayland-session.service \
 	subsystems/wayland/etc/systemd/system/wayland.socket \
 	subsystems/wayland/etc/weston/weston.ini \

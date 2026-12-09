@@ -6,17 +6,17 @@
 Description=Update QM DNS and hosts configuration
 # Allow updates while the host is still starting its basic services.
 DefaultDependencies=no
-Requisite=qm.service
-PartOf=qm.service
+Requisite=qmc.service
+PartOf=qmc.service
 # Queue changes seen during startup until QM's bind-mounted files are ready.
-After=qm.service
+After=qmc.service
 Conflicts=shutdown.target
 Before=shutdown.target
 
 [Service]
 Type=oneshot
-# Reuse the directory without removing qm.service's runtime files on exit.
-RuntimeDirectory=qm
+# Reuse the directory without removing qmc.service's runtime files on exit.
+RuntimeDirectory=qmc
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
 ExecStart=@BINDIR@/qmc update-resolv-conf

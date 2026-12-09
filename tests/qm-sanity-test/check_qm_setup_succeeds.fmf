@@ -1,5 +1,5 @@
 summary: Test qm setup script succeeds
-test: /usr/share/qm/setup
+test: /usr/share/qmc/setup
 duration: 10m
 tier: 0
 #Need to run first for Fedora use case

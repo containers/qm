@@ -30,7 +30,7 @@ create_stub_systemd_srv() {
 
     for srv in "${services_to_be_stub[@]}"
     do
-        if [ "${srv}" = "qm" ]; then
+        if [ "${srv}" = "qmc" ]; then
              continue
         fi
 
@@ -54,12 +54,12 @@ ${container_target}:/var/tmp/container-${srv}.container"
                 podman exec -it ${container_target} systemctl daemon-reload
                 if_error_exit "unable to execute daemon-reload"
 
-	        podman exec -it ${container_target} systemctl restart qm
+	        podman exec -it ${container_target} systemctl restart qmc
 	        if_error_exit "unable to restart qm service"
 	        # Capabilities are set through the qmc drop-in.
 
 	        # START: copy template quadlet to qm container
-	        podman exec ${container_target} cp /var/tmp/container-${srv}.container /etc/qm/containers/systemd/
+	        podman exec ${container_target} cp /var/tmp/container-${srv}.container /etc/qmc/containers/systemd/
 	        if_error_exit "unable to copy container-${srv}.container to qm container"
 
 	        podman exec -it ${container_target} qmc exec systemctl daemon-reload
@@ -73,7 +73,7 @@ ${container_target}:/var/tmp/container-${srv}.container"
             else
                  cp \
 lib/quadlet/container-template.container \
-"/etc/qm/containers/systemd/container-${srv}.container"
+"/etc/qmc/containers/systemd/container-${srv}.container"
                  qmc exec systemctl daemon-reload
                  if_error_exit "unable to execute on qm filesystem systemctl daemon-reload"
                  qmc exec systemctl start container-${srv}

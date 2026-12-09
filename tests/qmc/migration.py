@@ -59,7 +59,7 @@ class MigrationTests(FixtureTestCase):
 
     def test_application_quadlets_and_backup_files(self):
         """Check application quadlets and backup files."""
-        path = self.root / "etc/qm/containers/systemd/app.container"
+        path = self.root / "etc/qmc/containers/systemd/app.container"
         path.parent.mkdir(parents=True)
         path.touch()
         backup = (

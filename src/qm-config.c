@@ -16,7 +16,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#define DEFAULT_HOSTNAME "qm"
+#define DEFAULT_HOSTNAME "qmc"
 
 typedef struct {
 	/* json_type_null delegates type checking to parse (e.g. size strings/ints).
@@ -798,7 +798,7 @@ Config *configuration_load(const char *vendor_dir, const char *admin_dir,
 {
 	autofreeconfig Config *config = xnew(Config);
 	*config = (Config){
-		.base_config = xstrdup(QM_DATA_DIR "/qm.json"),
+		.base_config = xstrdup(QM_DATA_DIR "/qmc.json"),
 		.hostname = xstrdup(DEFAULT_HOSTNAME),
 		.read_only = true,
 		.ip = xstrdup("10.90.0.2"),

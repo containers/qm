@@ -112,8 +112,8 @@ class Dashboard(object):
 
         # FIX-ME: let's make this dynamic, users might use different env
         # instead of e2e script or just want to use others names
-        self.qm_container = "qm"
-        self.qm_bluechi_node_name = "qm-node1"
+        self.qm_container = "qmc"
+        self.qm_bluechi_node_name = "qmc-node1"
 
         self.node_container = "node1"
         self.node_bluechi_node_name = "node1"
@@ -528,7 +528,7 @@ class Dashboard(object):
 
             self.set_node(
                 "qm",
-                "services on nested container \[qm] (node1)", # noqa W605
+                "services on nested container \[qmc] (node1)", # noqa W605
                 self.validate_qm_services()
             )
 

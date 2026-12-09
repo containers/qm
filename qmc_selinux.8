@@ -1,22 +1,22 @@
-.TH  "qm_selinux"  "8"  "23-04-12" "qm" "SELinux Policy qm"
+.TH  "qmc_selinux"  "8"  "23-04-12" "qmc" "SELinux Policy qmc"
 .SH "NAME"
-qm_selinux \- Security Enhanced Linux Policy for the qm processes
+qmc_selinux \- Security Enhanced Linux Policy for the qmc processes
 .SH "DESCRIPTION"
 
-Security-Enhanced Linux secures the qm processes via flexible mandatory access control.
+Security-Enhanced Linux secures the qmc processes via flexible mandatory access control.
 
-The qm processes execute with the qm_t SELinux type. You can check if you have these processes running by executing the \fBps\fP command with the \fB\-Z\fP qualifier.
+The qmc processes execute with the qmc_t SELinux type. You can check if you have these processes running by executing the \fBps\fP command with the \fB\-Z\fP qualifier.
 
 For example:
 
-.B ps -eZ | grep qm_t
+.B ps -eZ | grep qmc_t
 
 
 .SH "ENTRYPOINTS"
 
-The qm_t SELinux type can be entered via the \fBqm_file_type\fP file type.
+The qmc_t SELinux type can be entered via the \fBqmc_file_type\fP file type.
 
-The default entrypoint paths for the qm_t domain are the following:
+The default entrypoint paths for the qmc_t domain are the following:
 
 
 .SH PROCESS TYPES
@@ -25,20 +25,20 @@ SELinux defines process types (domains) for each process running on the system
 You can see the context of a process using the \fB\-Z\fP option to \fBps\bP
 .PP
 Policy governs the access confined processes have to files.
-SELinux qm policy is very flexible allowing users to setup their qm processes in as secure a method as possible.
+SELinux qmc policy is very flexible allowing users to setup their qmc processes in as secure a method as possible.
 .PP
-The following process types are defined for qm:
+The following process types are defined for qmc:
 
 .EX
-.B qm_t, qm_container_t, qm_container_kvm_t, qm_container_init_t, qmail_clean_t, qmail_inject_t, qmail_local_t, qmail_lspawn_t, qmail_queue_t, qmail_remote_t, qmail_rspawn_t, qmail_send_t, qmail_smtpd_t, qmail_splogger_t, qmail_start_t, qmail_tcp_env_t
+.B qmc_t, qmc_container_t, qmc_container_kvm_t, qmc_container_init_t, qmail_clean_t, qmail_inject_t, qmail_local_t, qmail_lspawn_t, qmail_queue_t, qmail_remote_t, qmail_rspawn_t, qmail_send_t, qmail_smtpd_t, qmail_splogger_t, qmail_start_t, qmail_tcp_env_t
 .EE
 .PP
 Note:
-.B semanage permissive -a qm_t
-can be used to make the process type qm_t permissive. SELinux does not deny access to permissive process types, but the AVC (SELinux denials) messages are still generated.
+.B semanage permissive -a qmc_t
+can be used to make the process type qmc_t permissive. SELinux does not deny access to permissive process types, but the AVC (SELinux denials) messages are still generated.
 
 .SH BOOLEANS
-SELinux policy is customizable based on least access required.  qm policy is extremely flexible and has several booleans that allow you to manipulate the policy and run qm with the tightest access possible.
+SELinux policy is customizable based on least access required.  qmc policy is extremely flexible and has several booleans that allow you to manipulate the policy and run qmc with the tightest access possible.
 
 
 .PP
@@ -51,7 +51,7 @@ If you want to allow all domains to execute in fips_mode, you must turn on the f
 
 .SH "MANAGED FILES"
 
-The SELinux process type qm_t can manage files labeled with the following file types.  The paths listed are the default paths for these file types.  Note the processes UID still need to have DAC permissions.
+The SELinux process type qmc_t can manage files labeled with the following file types.  The paths listed are the default paths for these file types.  Note the processes UID still need to have DAC permissions.
 
 .br
 .B cgroup_t
@@ -132,7 +132,7 @@ The SELinux process type qm_t can manage files labeled with the following file t
 .br
 
 .br
-.B qm_file_type
+.B qmc_file_type
 
 
 .br
@@ -169,66 +169,66 @@ SELinux requires files to have an extended attribute to define the file type.
 You can see the context of a file using the \fB\-Z\fP option to \fBls\bP
 .PP
 Policy governs the access confined processes have to these files.
-SELinux qm policy is very flexible allowing users to setup their qm processes in as secure a method as possible.
+SELinux qmc policy is very flexible allowing users to setup their qmc processes in as secure a method as possible.
 .PP
 
 .PP
 .B STANDARD FILE CONTEXT
 
-SELinux defines the file context types for the qm, if you wanted to
+SELinux defines the file context types for the qmc, if you wanted to
 store files with these types in a different paths, you need to execute the semanage command to specify alternate labeling and then use restorecon to put the labels on disk.
 
-.B semanage fcontext -a -t qm_file_t '/srv/qm/content(/.*)?'
+.B semanage fcontext -a -t qmc_file_t '/srv/qmc/content(/.*)?'
 .br
-.B restorecon -R -v /srv/myqm_content
+.B restorecon -R -v /srv/myqmc_content
 
 Note: SELinux often uses regular expressions to specify labels that match multiple files.
 
-.I The following file types are defined for qm:
+.I The following file types are defined for qmc:
 
 
 .EX
 .PP
-.B qm_container_file_t
+.B qmc_container_file_t
 .EE
 
-- Set files with the qm_container_file_t type, if you want to treat the files as qm container content.
+- Set files with the qmc_container_file_t type, if you want to treat the files as qmc container content.
 
 
 .EX
 .PP
-.B qm_container_kvm_var_run_t
+.B qmc_container_kvm_var_run_t
 .EE
 
-- Set files with the qm_container_kvm_var_run_t type, if you want to store the qm container kvm files under the /run or /var/run directory.
+- Set files with the qmc_container_kvm_var_run_t type, if you want to store the qmc container kvm files under the /run or /var/run directory.
 
 
 .EX
 .PP
-.B qm_container_ro_file_t
+.B qmc_container_ro_file_t
 .EE
 
-- Set files with the qm_container_ro_file_t type, if you want to treat the files as qm container ro content.
+- Set files with the qmc_container_ro_file_t type, if you want to treat the files as qmc container ro content.
 
 .br
 .TP 5
 Paths:
-/usr/lib/qm/rootfs/var/lib/containers/storage/overlay(/.*)?, /usr/lib/qm/rootfs/var/lib/containers/storage/overlay2(/.*)?, /usr/lib/qm/rootfs/var/lib/containers/storage/overlay-images(/.*)?, /usr/lib/qm/rootfs/var/lib/containers/storage/overlay-layers(/.*)?, /usr/lib/qm/rootfs/var/lib/containers/storage/overlay2-images(/.*)?, /usr/lib/qm/rootfs/var/lib/containers/storage/overlay2-layers(/.*)?
+/usr/lib/qmc/rootfs/var/lib/containers/storage/overlay(/.*)?, /usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2(/.*)?, /usr/lib/qmc/rootfs/var/lib/containers/storage/overlay-images(/.*)?, /usr/lib/qmc/rootfs/var/lib/containers/storage/overlay-layers(/.*)?, /usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2-images(/.*)?, /usr/lib/qmc/rootfs/var/lib/containers/storage/overlay2-layers(/.*)?
 
 .EX
 .PP
-.B qm_container_var_lib_t
+.B qmc_container_var_lib_t
 .EE
 
-- Set files with the qm_container_var_lib_t type, if you want to store the qm container files under the /var/lib directory.
+- Set files with the qmc_container_var_lib_t type, if you want to store the qmc container files under the /var/lib directory.
 
 
 .EX
 .PP
-.B qm_file_t
+.B qmc_file_t
 .EE
 
-- Set files with the qm_file_t type, if you want to treat the files as qm content.
+- Set files with the qmc_file_t type, if you want to treat the files as qmc content.
 
 
 .EX
@@ -404,4 +404,4 @@ This manual page was auto-generated using
 .B "sepolicy manpage".
 
 .SH "SEE ALSO"
-selinux(8), qm(8), semanage(8), restorecon(8), chcon(1), sepolicy(8), setsebool(8), qm_container_selinux(8), qm_container_selinux(8), qm_container_init_selinux(8), qm_container_init_selinux(8), qm_container_kvm_selinux(8), qm_container_kvm_selinux(8)
+selinux(8), qmc(8), semanage(8), restorecon(8), chcon(1), sepolicy(8), setsebool(8), qmc_container_selinux(8), qmc_container_selinux(8), qmc_container_init_selinux(8), qmc_container_init_selinux(8), qmc_container_kvm_selinux(8), qmc_container_kvm_selinux(8)

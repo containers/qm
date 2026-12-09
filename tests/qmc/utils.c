@@ -94,7 +94,7 @@ static void test_format_named(void)
 	const char *literal = "${name} $$ %s \"quoted\" \\path\ncaf\xc3\xa9";
 	const FormatVar vars[] = {
 		{"name", "qm"},
-		{"name_long", "qm-veth"},
+		{"name_long", "qmc-veth"},
 		{"empty", ""},
 		{"literal", literal},
 		{NULL},
@@ -106,8 +106,8 @@ static void test_format_named(void)
 		{"", ""},
 		{"plain {braces} %s", "plain {braces} %s"},
 		{"${name}", "qm"},
-		{"${name_long}/${name}/${name_long}", "qm-veth/qm/qm-veth"},
-		{"${name}${empty}${name_long}", "qmqm-veth"},
+		{"${name_long}/${name}/${name_long}", "qmc-veth/qm/qmc-veth"},
+		{"${name}${empty}${name_long}", "qmqmc-veth"},
 		{"[${empty}]", "[]"},
 		/* Values must be copied without expansion or escaping. */
 		{"${literal}", literal},

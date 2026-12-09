@@ -5,13 +5,13 @@ This section describes how to interact with QM.
 ## Installing software inside QM partition
 
 ```bash
-dnf --installroot /usr/lib/qm/rootfs/ install vim -y
+dnf --installroot /usr/lib/qmc/rootfs/ install vim -y
 ```
 
 ## Removing software inside QM partition
 
 ```bash
-dnf --installroot /usr/lib/qm/rootfs/ remove vim -y
+dnf --installroot /usr/lib/qmc/rootfs/ remove vim -y
 ```
 
 ## Copying files to QM partition
@@ -23,7 +23,7 @@ Once this is understood, proceed by executing the following command on the host 
 the QM package has been installed.
 
 ```bash
-#host> cp file_to_be_copied /usr/lib/qm/rootfs/root
+#host> cp file_to_be_copied /usr/lib/qmc/rootfs/root
 #host> qmc exec -t bash
 bash-5.1> ls /root
 file_to_be_copied
@@ -32,15 +32,15 @@ file_to_be_copied
 ## Managing the QM service
 
 ```sh
-systemctl status qm.service
-systemctl restart qm.service
-journalctl -b -u qm.service
+systemctl status qmc.service
+systemctl restart qmc.service
+journalctl -b -u qmc.service
 qmc exec -t /bin/bash
 qmc inspect
 qmc inspect --field rootfs
 ```
 
-The host starts QM with the native `qm.service`. Manage application services and
+The host starts QM with the native `qmc.service`. Manage application services and
 Podman containers inside it with `qmc exec`, for example:
 
 ```sh
@@ -60,67 +60,67 @@ Check the configuration and restart QM to apply it:
 
 ```sh
 qmc inspect
-systemctl restart qm.service
+systemctl restart qmc.service
 ```
 
-Use `/etc/systemd/system/qm.service.d/*.conf` for service limits and ordering,
+Use `/etc/systemd/system/qmc.service.d/*.conf` for service limits and ordering,
 then run `systemctl daemon-reload` before restarting QM. See the
 [command reference](qmc.md), and [configuration reference](configuration.md).
 
 ## Managing CPU usage
 
-Using the steps below, it's possible to manage CPU usage of the `qm.service` by modifying service attributes and utilizing drop-in files.
+Using the steps below, it's possible to manage CPU usage of the `qmc.service` by modifying service attributes and utilizing drop-in files.
 
 ### Setting the CPUWeight attribute
 
-Modifying the `CPUWeight` attribute affects the priority of the `qm.service`. A higher value prioritizes the service, while a lower value deprioritizes it.
+Modifying the `CPUWeight` attribute affects the priority of the `qmc.service`. A higher value prioritizes the service, while a lower value deprioritizes it.
 
 Inspect the current CPUWeight value:
 
 ```bash
-systemctl show -p CPUWeight qm.service
+systemctl show -p CPUWeight qmc.service
 ```
 
 Set the CPUWeight value:
 
 ```bash
-systemctl set-property qm.service CPUWeight=500
+systemctl set-property qmc.service CPUWeight=500
 ```
 
 ### Limiting CPUQuota
 
-It's also possible to limit the percentage of the CPU allocated to the `qm.service` by defining `CPUQuota`. The percentage specifies how much CPU time the unit shall get at maximum, relative to the total CPU time available on one CPU.
+It's also possible to limit the percentage of the CPU allocated to the `qmc.service` by defining `CPUQuota`. The percentage specifies how much CPU time the unit shall get at maximum, relative to the total CPU time available on one CPU.
 
 Inspect the current `CPUQuota` value via the `CPUQuotaPerSecUSec` property:
 
 ```bash
-systemctl show -p CPUQuotaPerSecUSec qm.service
+systemctl show -p CPUQuotaPerSecUSec qmc.service
 ```
 
-Set the `CPUQuota` value of `qm.service` on the host using:
+Set the `CPUQuota` value of `qmc.service` on the host using:
 
 ```bash
-systemctl set-property qm.service CPUQuota=50%
+systemctl set-property qmc.service CPUQuota=50%
 ```
 
 Verify the `CPUQuota` drop in file has been created using the command below.
 
 ```bash
-systemctl show qm.service | grep "DropInPath"
+systemctl show qmc.service | grep "DropInPath"
 ```
 
 Expected output:
 
 ```bash
-DropInPaths=/usr/lib/systemd/system/service.d/10-timeout-abort.conf /etc/systemd/system.control/qm.service.d/50-CPUQuota.conf
+DropInPaths=/usr/lib/systemd/system/service.d/10-timeout-abort.conf /etc/systemd/system.control/qmc.service.d/50-CPUQuota.conf
 ```
 
 To test maxing out CPU usage and then inspect using the `top` command, follow these steps:
 
-- Set the `CPUQuota` value of `qm.service` on the host using:
+- Set the `CPUQuota` value of `qmc.service` on the host using:
 
 ```bash
-systemctl set-property qm.service CPUQuota=50%
+systemctl set-property qmc.service CPUQuota=50%
 ```
 
 - Execute this command to stress the CPU for 30 seconds:
@@ -129,7 +129,7 @@ systemctl set-property qm.service CPUQuota=50%
 qmc exec timeout 30 dd if=/dev/zero of=/dev/null
 ```
 
-- Observe the limited CPU consumption from the `qm.service`, as shown in the output of the command below:
+- Observe the limited CPU consumption from the `qmc.service`, as shown in the output of the command below:
 
 ```bash
 top | head

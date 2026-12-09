@@ -25,4 +25,4 @@ set -e
 if [ "${memory_eat_exit}" -eq 137 ]; then
     info_message "ffi-qm was killed by SIGKILL"
 fi
-exec_cmd "systemctl status qm --no-pager | grep \"qm.service: A process of this unit has been killed\""
+exec_cmd "systemctl status qmc --no-pager | grep \"qmc.service: A process of this unit has been killed\""

@@ -110,7 +110,7 @@ set_nodename_all_nodes() {
 qm_set_nodename_all_nodes() {
     for nodeID in $(seq 1 "${NUMBER_OF_NODES}") ;
     do
-        qm_node_name="qm-node${nodeID}"
+        qm_node_name="qmc-node${nodeID}"
         eval "$(podman exec node"${nodeID}" \
                 qmc exec \
                 sed -i 's/^#NodeName=/NodeName='"${qm_node_name}"'/g' \
@@ -141,17 +141,17 @@ create_qm_node() {
             "${nodeID}" \
             "${USE_QM_COPR}"
         # Add final instructions
-        echo "RUN dnf install qm -y &> /dev/null" >> ContainerFile.node"${nodeID}"
+        echo "RUN dnf install qmc -y &> /dev/null" >> ContainerFile.node"${nodeID}"
 
         if [ -n "${QM_GH_URL}" ]; then
-          curl "${QM_GH_URL}"  > /usr/share/qm/setup
-          chmod +x /usr/share/qm/setup
+          curl "${QM_GH_URL}"  > /usr/share/qmc/setup
+          chmod +x /usr/share/qmc/setup
         fi
 
         # Execute qm setup
         # Use --skip-systemctl in podman build, systemd is not running
         # Do not set --skip-systemctl inside running container with systemd in it.
-        echo "RUN /usr/share/qm/setup --skip-systemctl 2>&1 > /var/tmp/qm-setup.log || echo "QM setup failed, please check /var/tmp/qm-setup.log."" >> ContainerFile.node"${nodeID}"
+        echo "RUN /usr/share/qmc/setup --skip-systemctl 2>&1 > /var/tmp/qm-setup.log || echo "QM setup failed, please check /var/tmp/qm-setup.log."" >> ContainerFile.node"${nodeID}"
 
         # Enable bluechi-agent
         echo 'RUN cp /usr/share/bluechi-agent/config/*.conf /etc/bluechi/agent.conf.d/' >> ContainerFile.node"${nodeID}"
@@ -181,9 +181,9 @@ create_qm_node() {
 
         eval "$(podman exec \
                 node"${nodeID}" \
-                systemctl start qm &> /dev/null
+                systemctl start qmc &> /dev/null
         )"
-        if_error_exit "unable to execute systemctl start qm"
+        if_error_exit "unable to execute systemctl start qmc"
 
         # set in the QM container the ControllerHost (Control Machine) and restart bluechi-agent
         eval "$(podman exec node"${nodeID}" \
@@ -194,7 +194,7 @@ create_qm_node() {
         )"
         if_error_exit "unable to copy agent.conf template to agent.conf.d dir"
 
-        qm_node_name="qm-node${nodeID}"
+        qm_node_name="qmc-node${nodeID}"
         NODES_FOR_TESTING+=("${qm_node_name}")
 
         eval "$(podman exec node"${nodeID}" \

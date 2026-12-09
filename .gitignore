@@ -1,10 +1,11 @@
 /*.tar.gz
 rpmbuild/
 tmp
-qm.pp.bz2
+qmc.pp.bz2
 *~
-qm_file_contexts
+qmc_file_contexts
 *.8
+!qmc_selinux.8
 tests/e2e/ContainerFile.template
 __pycache__/
 /build/

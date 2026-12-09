@@ -10,8 +10,8 @@ source "$SCRIPT_DIR/common"
 info_message "Creating IPC files for mode: qm to qm"
 
 # Define file paths for both modes
-QMQM_SERVER="/etc/qm/containers/systemd/ipc_server.container"
-QMQM_CLIENT="/etc/qm/containers/systemd/ipc_client.container"
+QMQM_SERVER="/etc/qmc/containers/systemd/ipc_server.container"
+QMQM_CLIENT="/etc/qmc/containers/systemd/ipc_client.container"
 
 info_message "Cleaning up asil-to-qm files..."
 rm -f "$ASIL_SOCKET" "$ASIL_SERVER" "$ASIL_CLIENT" "$ASIL_EXTRA_VOLUME"
@@ -63,7 +63,7 @@ EOF
 
 info_message "Reloading systemd and restarting containers (qm-to-qm)..."
 systemctl daemon-reload
-systemctl restart qm
+systemctl restart qmc
 sleep 15
 
 check_nested_ipc_containers_exist

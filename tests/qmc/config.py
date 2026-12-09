@@ -16,8 +16,8 @@ from testlib import FixtureTestCase
 LOADER = pathlib.Path(sys.argv.pop(1)).resolve()
 DATA_DIR = sys.argv.pop(1)
 DEFAULTS = {
-    "base-config": DATA_DIR + "/qm.json",
-    "hostname": "qm",
+    "base-config": DATA_DIR + "/qmc.json",
+    "hostname": "qmc",
     "read-only": True,
     "ip": "10.90.0.2",
     "gateway": "10.90.0.1",
@@ -179,8 +179,8 @@ class LayerTests(ConfigFixture):
             '{"read-only": "false"}',
             '{"read-only": 0}',
             '{"read-only": null}',
-            '{"etc-dir": "/etc/qm"}',
-            '{"var-dir": "/var/qm"}',
+            '{"etc-dir": "/etc/qmc"}',
+            '{"var-dir": "/var/qmc"}',
             '{"ip": "bad"}',
             '{"gateway": "::1"}',
             '{"ip": "127.0.0.2"}',

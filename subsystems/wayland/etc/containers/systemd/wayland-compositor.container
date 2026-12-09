@@ -1,11 +1,11 @@
 # Wayland Compositor Container
-# Dependencies: qm-dbus.socket, wayland.socket for IPC
+# Dependencies: qmc-dbus.socket, wayland.socket for IPC
 
 [Unit]
 Description=wayland container
-After=qm-dbus.socket
+After=qmc-dbus.socket
 After=wayland.socket
-Requires=qm-dbus.socket
+Requires=qmc-dbus.socket
 Requires=wayland.socket
 
 [Service]
@@ -28,7 +28,7 @@ Volume=/run/user/0:/run/user/0
 Volume=/run/user/0/bus:/run/user/0/bus
 
 Notify=True
-SecurityLabelType=qm_container_wayland_t
+SecurityLabelType=qmc_container_wayland_t
 Environment=XDG_RUNTIME_DIR=/run/user/0
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus
 

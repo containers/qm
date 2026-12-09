@@ -3,7 +3,7 @@
 USAGE_HEADER=$(cat <<EOF
 Generate QM sysusers configuration for the root partition based on users and groups
 inside of QM with an given offset. This maps processes run by users inside of QM to
-the respective qm_<user> on the root partition.
+the respective qmc_<user> on the root partition.
 It also generates the necessary user namespace entries in /etc/subuid and /etc/subgid
 as well as the drop-in file for QM to use the user namespace.
 
@@ -12,15 +12,15 @@ EOF
 
 # Default values for user namespace settings
 ROOT_DIR="/"
-QM_ROOT_DIR="/usr/lib/qm/rootfs/"
+QM_ROOT_DIR="/usr/lib/qmc/rootfs/"
 
 ID_OFFSET=65536
 ID_RANGE=65536
 
 SYSUSERS_OUTPUT_DIR="/etc/sysusers.d/"
-SYSUSERS_CONF_FILE="qm-sysusers.conf"
+SYSUSERS_CONF_FILE="qmc-sysusers.conf"
 QM_DROPIN_DIR="/etc/qmc.conf.d"
-QM_DROPIN_FILE="qm-user-namespaces.conf"
+QM_DROPIN_FILE="qmc-user-namespaces.conf"
 
 
 function generate_sysusers_conf() {
@@ -38,13 +38,13 @@ function generate_sysusers_conf() {
     while IFS=: read -r username password uid gid gecos home shell; do
         new_uid=$((id_offset+uid))
         new_gid=$((id_offset+gid))
-        echo "u     qm_${username}      ${new_uid}:${new_gid}       \"QM - ${gecos}\""
+        echo "u     qmc_${username}      ${new_uid}:${new_gid}       \"QM - ${gecos}\""
     done < "${qm_etc_passwd_file}" >> "${sysusers_conf_file}"
 
     # shellcheck disable=SC2034
     while IFS=: read -r group password gid members; do
         new_gid=$((id_offset+gid))
-        echo "g     qm_${group}     ${new_gid}"
+        echo "g     qmc_${group}     ${new_gid}"
     done < "${qm_etc_group_file}" >> "${sysusers_conf_file}"
 
     echo "Created '${sysusers_conf_file}'"
@@ -89,7 +89,7 @@ Usage:
 
 Available options:
     --root-dir      The root filesystem of the host. Default: '${ROOT_DIR}'.
-    --qm-root-dir   The root filesystem of QM. Default: '${QM_ROOT_DIR}'.
+    --qmc-root-dir   The root filesystem of QM. Default: '${QM_ROOT_DIR}'.
     --sysusers-dir  Directory inside the ${ROOT_DIR} where the '${SYSUSERS_CONF_FILE}' is being placed. Default: '${SYSUSERS_OUTPUT_DIR}'.
     --id-offset     UID/GID offset to be applied. Default: '${ID_OFFSET}'.
     --id-range      Number of UIDs/GIDs reserved for the QM user namespace. Default: '${ID_RANGE}'.
@@ -105,7 +105,7 @@ EOF
                 ROOT_DIR="${2}"
                 shift 2
                 ;;
-            --qm-root-dir)
+            --qmc-root-dir)
                 QM_ROOT_DIR="${2}"
                 shift 2
                 ;;
@@ -147,8 +147,8 @@ EOF
     systemd-sysusers --root="${ROOT_DIR}" "${ROOT_DIR}/${SYSUSERS_OUTPUT_DIR}/${SYSUSERS_CONF_FILE}" || return
 
     # Add subuids/subgids
-    # A root user is always expected, so the corresponding qm user is qm_root
-    add_subid_entries "${ID_OFFSET}" "${ID_RANGE}" "qm_root" || return
+    # A root user is always expected, so the corresponding qm user is qmc_root
+    add_subid_entries "${ID_OFFSET}" "${ID_RANGE}" "qmc_root" || return
 
     # Require the subordinate ID maps instead of silently falling back.
     generate_qm_dropin required
@@ -182,7 +182,7 @@ Usage:
 
 Available options:
     --root-dir      The root filesystem of the host. Default: '${ROOT_DIR}'.
-    --qm-root-dir   The root filesystem of QM. Default: '${QM_ROOT_DIR}'.
+    --qmc-root-dir   The root filesystem of QM. Default: '${QM_ROOT_DIR}'.
     --sysusers-dir  Directory inside the ${ROOT_DIR} where the '${SYSUSERS_CONF_FILE}' is located. Default: '${SYSUSERS_OUTPUT_DIR}'.
 
 Flags:
@@ -196,7 +196,7 @@ EOF
                 ROOT_DIR="${2}"
                 shift 2
                 ;;
-            --qm-root-dir)
+            --qmc-root-dir)
                 QM_ROOT_DIR="${2}"
                 shift 2
                 ;;
@@ -223,7 +223,7 @@ EOF
         esac
     done
 
-    remove_subid_entries "qm_root" || return
+    remove_subid_entries "qmc_root" || return
     generate_qm_dropin off || return
     rm -f "$(realpath -m "${ROOT_DIR}/${SYSUSERS_OUTPUT_DIR}/${SYSUSERS_CONF_FILE}")"
 }

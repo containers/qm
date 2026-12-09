@@ -41,7 +41,7 @@ comprehensive_cleanup() {
     fi
 
     # Clean up container message queues (if container is running)
-    if systemctl is-active --quiet qm.service; then
+    if systemctl is-active --quiet qmc.service; then
         info_message "Cleaning up container message queues"
         # Expand the queue variables inside QM.
         # shellcheck disable=SC2016
@@ -131,7 +131,7 @@ test_mqueue_limit() {
     fi
 
     # Install development tools if needed
-    exec_cmd "dnf install --setopt=reposdir=/etc/yum.repos.d  --installroot=/usr/lib/qm/rootfs -y gcc make || true"
+    exec_cmd "dnf install --setopt=reposdir=/etc/yum.repos.d  --installroot=/usr/lib/qmc/rootfs -y gcc make || true"
 
     # Create test directory and copy the test files to the QM container
     exec_cmd "qmc exec mkdir -p /var/tmp/mqueue_test"

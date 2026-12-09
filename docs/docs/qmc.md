@@ -12,8 +12,8 @@ qmc inspect [OPTIONS]
 qmc signal [OPTIONS] NAME
 ```
 
-Use `systemctl start`, `stop`, `restart` and `status qm.service` to manage QM.
-Use `journalctl -b -u qm.service` to read its startup and console output.
+Use `systemctl start`, `stop`, `restart` and `status qmc.service` to manage QM.
+Use `journalctl -b -u qmc.service` to read its startup and console output.
 Run commands inside QM as root on the host, for example with `sudo`.
 
 ## Exec
@@ -90,19 +90,19 @@ The host publisher and the application service must be configured separately.
 A oneshot service triggered while a marker exists should use
 `RemainAfterExit=yes` to avoid repeated activation.
 
-The host template unit `qm-signal@.service` publishes its instance name as a
+The host template unit `qmc-signal@.service` publishes its instance name as a
 signal when started and clears it when stopped. For example:
 
 ```sh
-sudo systemctl start qm-signal@network-ready.service
-sudo systemctl stop qm-signal@network-ready.service
+sudo systemctl start qmc-signal@network-ready.service
+sudo systemctl stop qmc-signal@network-ready.service
 ```
 
-Inside QM, `qm-integration` supplies `qm-signal@.path` and `qm-signal@.target`.
-Starting `qm-signal@network-ready.path` watches the corresponding marker and
-activates `qm-signal@network-ready.target` when it exists. A guest boot target
-can pull in the watcher with `Wants=qm-signal@network-ready.path`. Enable
-consumer services with `WantedBy=qm-signal@network-ready.target` in their
+Inside QM, `qmc-integration` supplies `qmc-signal@.path` and `qmc-signal@.target`.
+Starting `qmc-signal@network-ready.path` watches the corresponding marker and
+activates `qmc-signal@network-ready.target` when it exists. A guest boot target
+can pull in the watcher with `Wants=qmc-signal@network-ready.path`. Enable
+consumer services with `WantedBy=qmc-signal@network-ready.target` in their
 `[Install]` section to run when the signal arrives. The target remains active
 after the marker is cleared.
 
@@ -112,8 +112,8 @@ For the supplied host-network publisher and guest wait-online service, see
 ## Options and exit status
 
 All commands accept `--help`, `--verbose` and `--runtime-dir DIR`.
-The runtime directory defaults to `/run/qm`; `RUNTIME_DIRECTORY` can override
-that default. Normal users should use the directory managed by `qm.service`.
+The runtime directory defaults to `/run/qmc`; `RUNTIME_DIRECTORY` can override
+that default. Normal users should use the directory managed by `qmc.service`.
 `--verbose` enables command debugging.
 
 Inspect additionally accepts `--config FILE`, `--oci` and `--field KEY`.
@@ -123,4 +123,4 @@ Exec propagates the executed command's status.
 
 ## See also
 
-qm(8), qmc.conf(5), systemctl(1), systemd.path(5), podman(1).
+qmc(8), qmc.conf(5), systemctl(1), systemd.path(5), podman(1).

@@ -30,7 +30,7 @@ adjust:
       - name: Place quadlet for ffi-qm container
         how: shell
         script: |
-            cp tests/ffi/common/ffi-qm.container /etc/qm/containers/systemd/
+            cp tests/ffi/common/ffi-qm.container /etc/qmc/containers/systemd/
 
 execute:
    how: tmt

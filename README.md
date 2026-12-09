@@ -30,7 +30,7 @@ The QM partition runs its own version of systemd and Podman to isolate not only 
 applications and containers launched by systemd and Podman, but also systemd and
 Podman commands themselves.
 
-The `qm.service` uses `qmc` and crun to start the environment. Use
+The `qmc.service` uses `qmc` and crun to start the environment. Use
 `systemctl` to manage QM and `qmc` to interact with it:
 
 ```sh
@@ -43,7 +43,7 @@ See the [command reference](docs/docs/qmc.md) and
 [configuration reference](docs/docs/configuration.md) for configuration files,
 command options and examples.
 
-Software installed in the QM environment under `/usr/lib/qm/rootfs` is
+Software installed in the QM environment under `/usr/lib/qmc/rootfs` is
 automatically isolated from the host. To further isolate these processes
 from other processes in the QM, developers can use container tools, such as Podman.
 
@@ -51,16 +51,22 @@ from other processes in the QM, developers can use container tools, such as Podm
 
 The 2.0 release was a major breaking change, which changed QM to not
 depend on Podman, but to directly use crun. This makes qm much faster
-to boot, which allows much better integration with the system.
+to boot, which allows much better integration with the system. Additionally,
+the core software service, binary and rpms was renamed.
 
 The overall idea is unchanged in 2.x, but these are the main
 differences to an end user:
 
-- **JSON configuration:** Container settings now belong in `/etc/qm.conf`
-  or `/etc/qm.conf.d/*.conf`, replacing the outer-container Quadlet overrides
+- **Renamed installed components:** The binary RPMs are now `qmc` and
+  `qmc-integration`. The main service is `qmc.service`, with supporting `qmc-*`
+  units. The default rootfs is `/usr/lib/qmc/rootfs`, with writable `/etc/qmc`
+  and `/var/qmc` trees and shared files under `/usr/share/qmc`. The SELinux
+  module is `qmc`, with `qmc_*` types. The repository and source RPM remain `qm`.
+- **JSON configuration:** Container settings now belong in `/etc/qmc.conf`
+  or `/etc/qmc.conf.d/*.conf`, replacing the outer-container Quadlet overrides
   and their environment-variable settings. Systemd resource limits and service
-  ordering belong in `/etc/systemd/system/qm.service.d/*.conf`. Use
-  `qmc inspect` to view the merged configuration and restart `qm.service` to
+  ordering belong in `/etc/systemd/system/qmc.service.d/*.conf`. Use
+  `qmc inspect` to view the merged configuration and restart `qmc.service` to
   apply changes. See the [configuration reference](docs/docs/configuration.md).
 - **Different launcher** To launch processes inside the container, use
   `qmc exec ...`, instead of the old `podman qm exec ...`.
@@ -80,10 +86,10 @@ from the other domain-specific functional safety levels, such as ASIL.
 
 The main purpose of this policy is to prevent applications and container
 tools from interfering with other processes on the system. The QM must
-isolate containers from `qm_t` processes as well as from other containers.
+isolate containers from `qmc_t` processes as well as from other containers.
 
 For now, all of the control processes in the QM other than containers run
-with the same `qm_t` type. For more information, refer to `man qm_selinux`.
+with the same `qmc_t` type. For more information, refer to `man qmc_selinux`.
 
 For support with a specific SELinux issue, open a [QM issue](https://github.com/containers/qm/issues)
 and include the SELinux error output from a recent QM-related operation.
@@ -113,7 +119,7 @@ Systems with QM installed have two systemd processes running on them. The QM
 bluechi-agent is based on the hosts `/etc/bluechi/agent.conf` file. By default, any
 changes to the system's `agent.conf` file are reflected in the QM `/etc/bluechi/agent.conf` file.
 You can further customize the QM bluechi-agent by adding content to the
-`/usr/lib/qm/rootfs/etc/bluechi/agent.conf.d/` directory.
+`/usr/lib/qmc/rootfs/etc/bluechi/agent.conf.d/` directory.
 
 ```console
 # dnf install -y python3-dnf-plugins-core
@@ -141,17 +147,17 @@ You can set their OOM score adjustment value from *-1* to *-1000*. To prioritize
 even in low-memory situations, setting the value to *-1000* makes the process immune to the OOM killer
 and ensures that ASIL applications are the last to be terminated.
 
-- The QM process has a default OOM score adjustment value set to *500*, configured via the `qm.service` file.
+- The QM process has a default OOM score adjustment value set to *500*, configured via the `qmc.service` file.
 
 ```console
-systemctl show qm.service -p OOMScoreAdjust
+systemctl show qmc.service -p OOMScoreAdjust
 OOMScoreAdjust=500
 ```
 
 - All nested containers created inside the QM have a default OOM score adjustment of *750*.
 
 ```console
-$ cat /usr/share/qm/containers.conf | grep oom_score_adj
+$ cat /usr/share/qmc/containers.conf | grep oom_score_adj
 oom_score_adj = 750
 ```
 
@@ -163,9 +169,9 @@ You can customize the OOM score adjustment for nested containers running inside 
 
 #### Step 1: Create Nested Container Configurations
 
-Create nested container configurations in `/etc/qm/containers/systemd/`:
+Create nested container configurations in `/etc/qmc/containers/systemd/`:
 
-**Create:** `/etc/qm/containers/systemd/nested.container`
+**Create:** `/etc/qmc/containers/systemd/nested.container`
 
 ```ini
 [Container]
@@ -178,7 +184,7 @@ Network=none
 OOMScoreAdjust=1000
 ```
 
-**Create:** `/etc/qm/containers/systemd/nested2.container`
+**Create:** `/etc/qmc/containers/systemd/nested2.container`
 
 ```ini
 [Container]
@@ -213,7 +219,7 @@ Create a QM drop-in file to override the default capability restrictions. This a
 
    ```bash
    sudo systemctl daemon-reload
-   sudo systemctl restart qm
+   sudo systemctl restart qmc
    ```
 
 3. **Test the nested containers inside QM:**
@@ -319,7 +325,7 @@ mkdir -p /etc/qmc.conf.d
 cat > /etc/qmc.conf.d/50-realtime.conf <<'EOF'
 {"seccomp": "/usr/share/containers/seccomp.json"}
 EOF
-systemctl restart qm.service
+systemctl restart qmc.service
 ```
 
 This uses the standard containers seccomp profile in place of QM's
@@ -336,43 +342,43 @@ Looking for a specific version of QM? Search the [CentOS Automotive SIG Stream M
 
 ## Configuring QM
 
-QM runs through the native `qm.service`. Container settings belong in JSON files
+QM runs through the native `qmc.service`. Container settings belong in JSON files
 under `/etc/qmc.conf.d/`. Systemd resource limits and service ordering belong in
-`/etc/systemd/system/qm.service.d/`. Keep vendor files unchanged.
+`/etc/systemd/system/qmc.service.d/`. Keep vendor files unchanged.
 
 See [configuration](docs/docs/configuration.md) for precedence and examples.
 
 ### Modifying the `MemoryHigh` variable
 
 To override the default settings, create a new drop-in `.conf` file in the
-`/etc/systemd/system/qm.service.d/` directory. This method ensures that QM memory
+`/etc/systemd/system/qmc.service.d/` directory. This method ensures that QM memory
 usage is controlled without modifying the base system configuration.
 
 1. Check the current memory limit:
 
 ```bash
 
-systemctl show -P MemoryHigh qm
+systemctl show -P MemoryHigh qmc
 
 infinity
 
 ```
 
 The command output `infinity` indicates that `MemoryHigh` is unlimited. You can
-see this setting in `/usr/lib/systemd/system/qm.service`.
+see this setting in `/usr/lib/systemd/system/qmc.service`.
 
 1. Create a directory for the new drop-in file:
 
 ```bash
 
-mkdir -p /etc/systemd/system/qm.service.d/
+mkdir -p /etc/systemd/system/qmc.service.d/
 
 ```
 
 1. Create a new drop-in file:
 
 ```bash
-vim /etc/systemd/system/qm.service.d/100-MemoryHigh.conf
+vim /etc/systemd/system/qmc.service.d/100-MemoryHigh.conf
 ```
 
 In this example, the new drop-in file is named `100-MemoryHigh.conf`. You can choose a different name,
@@ -394,17 +400,17 @@ MemoryHigh=2G
 
 ```bash
 
-systemctl cat qm.service
+systemctl cat qmc.service
 
 ```
 
-1. Reload systemd and restart `qm.service` to apply the configuration changes:
+1. Reload systemd and restart `qmc.service` to apply the configuration changes:
 
 ```bash
 
 systemctl daemon-reload
 
-systemctl restart qm.service
+systemctl restart qmc.service
 
 ```
 
@@ -412,7 +418,7 @@ systemctl restart qm.service
 
 ```bash
 
-systemctl show -P MemoryHigh qm
+systemctl show -P MemoryHigh qmc
 
 2147483648
 ```
