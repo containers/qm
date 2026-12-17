@@ -7,7 +7,7 @@
     summary: Test is calling e2e/lib/tests AutoSD container
     environment:
         CONTROL_CONTAINER_NAME: autosd
-        NODES_FOR_TESTING_ARR: qm.localrootfs localrootfs
+        NODES_FOR_TESTING_ARR: qmc.localrootfs localrootfs
     test: ./test.sh
     tier: 1
     id: 39945ab6-a90d-4ec9-ba6c-8c7ae4485f66

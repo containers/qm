@@ -11,13 +11,13 @@ and must validated via FFI tests.
 
 ## How to deny is made?
 
-During the QM service startup it passes arguments to Podman. One of these arguments is `seccomp=/usr/share/qm/seccomp-no-rt.json` which contains rules that deny the `sched_setattr()`.
+During the QM service startup it passes arguments to Podman. One of these arguments is `seccomp=/usr/share/qmc/seccomp-no-rt.json` which contains rules that deny the `sched_setattr()`.
 
 ## How to test?
 
 ```console
 host> gcc -o execute_sched_setattr execute_sched_setattr.c -Wall  # build the bin
-host> cp execute_sched_setattr /usr/lib/qm/rootfs/root/  # copy the bin to QM partition
+host> cp execute_sched_setattr /usr/lib/qmc/rootfs/root/  # copy the bin to QM partition
 
 # qmc exec bash  # Execute the test, it must fail in recent versions of QM
 bash-5.1# cd /root && ./execute_sched_setattr

@@ -1,6 +1,6 @@
 %global debug_package %{nil}
 
-%define qm_sysconfdir %{_sysconfdir}/qm
+%define qm_sysconfdir %{_sysconfdir}/qmc
 
 Name: qm-ros2
 Version: %{version}
@@ -11,7 +11,7 @@ URL: https://github.com/containers/qm
 Source0: %{url}/archive/qm-ros2-%{version}.tar.gz
 
 BuildArch: noarch
-Requires: qm >= %{version}
+Requires: qmc >= %{version}
 
 %description
 This subpackage provides a containerized ROS2 Rolling environment within the

@@ -4,9 +4,9 @@ The `container.conf` file needs to be modified to allow pulling images larger th
 
 ## Update container image_copy_tmp_dir if the image is an OStree
 
-1. Create /var/qm/tmp.dir or differently named directory on host.
-2. Create /etc/qm/containers/containers.conf.d or differently named directory on host.
-3. Create and edit /etc/qm/containers/containers.conf.d/qm_image_tmp_dir.conf or differently named *.conf file and add the following lines:
+1. Create /var/qmc/tmp.dir or differently named directory on host.
+2. Create /etc/qmc/containers/containers.conf.d or differently named directory on host.
+3. Create and edit /etc/qmc/containers/containers.conf.d/qmc_image_tmp_dir.conf or differently named *.conf file and add the following lines:
 [engine]
 image_copy_tmp_dir="/var/tmp.dir"
 

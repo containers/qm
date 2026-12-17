@@ -20,7 +20,7 @@ The `/usr/bin/wayland-session` script monitors and manages Wayland user sessions
 ### Systemd Services
 
 - **wayland-session.service**: Manages Wayland session lifecycle
-- **qm-dbus.socket**: Provides D-Bus session bus placeholder socket
+- **qmc-dbus.socket**: Provides D-Bus session bus placeholder socket
 - **wayland.socket**: Provides Wayland display placeholder socket
 
 ### Configuration
@@ -42,7 +42,7 @@ Select the devices exposed to QM in a host qmc drop-in, for example
 }
 ```
 
-Restart `qm.service` after changing the selection. The compositor's Quadlet uses
+Restart `qmc.service` after changing the selection. The compositor's Quadlet uses
 `AddDevice=` to pass the DRM and input devices available inside QM into its
 application container. It cannot access devices that qmc has not exposed to QM.
 Adjust the host selection for other seats or additional required devices.
@@ -55,7 +55,7 @@ To check service status:
 
 ```bash
 systemctl status wayland-session.service
-systemctl status qm-dbus.socket
+systemctl status qmc-dbus.socket
 systemctl status wayland.socket
 ```
 

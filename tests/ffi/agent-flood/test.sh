@@ -18,7 +18,7 @@ setup_test_containers_in_qm() {
     #Prepare quadlet files for testing containers
     for ((i=1;i<=NUMBER_OF_NODES;i++)); do
         info_message "setup_test_containers_in_qm(): prepare quadlet files for bluechi-tester-${i}.container"
-        cat > "/etc/qm/containers/systemd/bluechi-tester-${i}.container" <<EOF
+        cat > "/etc/qmc/containers/systemd/bluechi-tester-${i}.container" <<EOF
 [Unit]
 Description=bluechi-tester-X
 After=local-fs.target
@@ -29,7 +29,7 @@ Exec=/bin/sh -c "sleep 2 && /root/tests/FFI/bin/bluechi-tester --url=\"unix:path
 Network=host
 StopTimeout=1
 EOF
-        sed -i -e "s/tester-X/tester-${i}/g" "/etc/qm/containers/systemd/bluechi-tester-${i}.container"
+        sed -i -e "s/tester-X/tester-${i}/g" "/etc/qmc/containers/systemd/bluechi-tester-${i}.container"
 
         info_message "setup_test_containers_in_qm(): updating AllowedNodeNames in /etc/bluechi/controller.conf"
         #Update controller configuration

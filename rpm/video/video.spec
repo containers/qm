@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 # Define the rootfs macros
-%define qm_sysconfdir %{_sysconfdir}/qm
+%define qm_sysconfdir %{_sysconfdir}/qmc
 
 Name: qm-mount-bind-video
 Version: %{version}
@@ -12,7 +12,7 @@ URL: https://github.com/containers/qm
 Source0: %{url}/archive/qm-video-%{version}.tar.gz
 
 BuildArch: noarch
-Requires: qm >= %{version}
+Requires: qmc >= %{version}
 
 %description
 This subpackage installs a drop-in configuration for QM containers to mount bind `/dev/video`.
@@ -25,19 +25,19 @@ This subpackage installs a drop-in configuration for QM containers to mount bind
 
 %install
 # Create the directory for drop-in configurations
-install -d %{buildroot}%{_datadir}/qm/qmc.conf.d
+install -d %{buildroot}%{_datadir}/qmc/qmc.conf.d
 install -d %{buildroot}%{qm_sysconfdir}/containers/systemd
 
 install -m 644 %{_builddir}/qm-video-%{version}/subsystems/video/etc/containers/systemd/rear-camera.container \
      %{buildroot}%{qm_sysconfdir}/containers/systemd/rear-camera.container
 
-install -m 644 %{_builddir}/qm-video-%{version}/data/qmc.conf.d/60-qm-video.conf \
-    %{buildroot}%{_datadir}/qm/qmc.conf.d/60-qm-video.conf
+install -m 644 %{_builddir}/qm-video-%{version}/data/qmc.conf.d/60-qmc-video.conf \
+    %{buildroot}%{_datadir}/qmc/qmc.conf.d/60-qmc-video.conf
 
 %files
 %license LICENSE
 %doc README.md SECURITY.md
-%{_datadir}/qm/qmc.conf.d/60-qm-video.conf
+%{_datadir}/qmc/qmc.conf.d/60-qmc-video.conf
 %{qm_sysconfdir}/containers/systemd/rear-camera.container
 
 %changelog

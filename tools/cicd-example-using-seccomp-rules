@@ -24,7 +24,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 # Must be the latest create-seccomp-rules to include SYSCALLS_TO_DENY ARRAY
-SECCOMP_RULES="/usr/share/qm/create-seccomp-rules"
+SECCOMP_RULES="/usr/share/qmc/create-seccomp-rules"
 
 # shellcheck disable=SC1090
 source "${SECCOMP_RULES}"

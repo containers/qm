@@ -4,6 +4,6 @@ This test is intended to confirm that resources (devices, networks, shared memor
 
 ## This Test Set includes these tests
 
-1. Confirm that the directory /etc/qm cannot be accessed in the QM partition.
-2. Confirm that the directory /usr/lib/qm cannot be accessed in the QM partition.
-3. Confirm that the directory /usr/share/qm cannot be accessed in the QM partition.
+1. Confirm that the directory /etc/qmc cannot be accessed in the QM partition.
+2. Confirm that the directory /usr/lib/qmc cannot be accessed in the QM partition.
+3. Confirm that the directory /usr/share/qmc cannot be accessed in the QM partition.

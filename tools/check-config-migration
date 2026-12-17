@@ -16,8 +16,8 @@ for base in /etc /run /usr/lib /usr/share; do
     done
 done
 if (( found )); then
-    echo 'Convert container settings to /etc/qmc.conf.d/*.conf and service settings to qm.service.d.' >&2
-    echo 'Move the old files outside the Quadlet directories, then restart qm.service.' >&2
+    echo 'Convert container settings to /etc/qmc.conf.d/*.conf and service settings to qmc.service.d.' >&2
+    echo 'Move the old files outside the Quadlet directories, then restart qmc.service.' >&2
     echo 'See the QM configuration migration guide; application Quadlets inside QM are unchanged.' >&2
 fi
 exit "$found"

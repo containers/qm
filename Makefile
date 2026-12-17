@@ -52,7 +52,7 @@ $(FILTERED_TARGETS):
 	$(MAKE) -f subsystems/$@/Makefile $@
 
 install-policy: all
-	semodule -i $(BUILDDIR)/qm.pp.bz2
+	semodule -i $(BUILDDIR)/qmc.pp.bz2
 
 lint:
 	pre-commit run $(LINT_HOOK) --all-files --show-diff-on-failure

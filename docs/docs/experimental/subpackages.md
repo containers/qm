@@ -52,7 +52,7 @@ If QM is already running, restart or reload your QM container environment to app
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl restart qm.service
+sudo systemctl restart qmc.service
 ```
 
 ## Removing QM sub-packages
@@ -65,12 +65,12 @@ sudo rpm -e qm-mount-bind-video
 
 We recommend using the existing drop-in files as a guide and adapting them to your specific needs. However, here are the step-by-step instructions:
 
-1) Add a drop-in file to: `data/qmc.conf.d/60-qm-<subpackage>.conf` (JSON, installed under `/usr/share/qm/qmc.conf.d/`)
+1) Add a drop-in file to: `data/qmc.conf.d/60-qmc-<subpackage>.conf` (JSON, installed under `/usr/share/qmc/qmc.conf.d/`)
 2) Add your package as a sub-package to: `rpm/<subpackage_directory>/<subpackage>.spec`
 3) Add the makefile for the sub-package and any files required by the sub-package to: `subsystems/<subpackage_directory>`
 4) Test the sub-package build by running: `make clean && make TARGETS=<subpackage> subpackages`
 5) Install your sub-package using: `dnf install -y rpmbuild/RPMS/noarch/<subpackage>*.noarch.rpm`
-6) Restart QM using: `sudo systemctl restart qm.service`
+6) Restart QM using: `sudo systemctl restart qmc.service`
 7) Additionally, test it with and without enabling the sub-package using (by default it should be disabled but there are cases where it will be enabled by default if QM community decide):
 
 Example changing the spec and triggering the build via make (feel free to automate via sed, awk etc):
@@ -90,7 +90,7 @@ The video sub-package exposes `/dev/video0` (or many video devices required) to 
 make TARGETS=video subpackages
 sudo dnf install ./rpmbuild/RPMS/noarch/qm-mount-bind-video-*.noarch.rpm
 sudo systemctl daemon-reload
-sudo systemctl restart qm.service
+sudo systemctl restart qmc.service
 ```
 
 This simulates a rear camera when the user shifts into reverse gear.
@@ -131,7 +131,7 @@ sudo dnf install -y rpmbuild/RPMS/noarch/qm-sound-*.noarch.rpm
 
 # Restart QM container (if already running)
 sudo systemctl daemon-reload
-sudo systemctl restart qm.service
+sudo systemctl restart qmc.service
 ```
 
 ### Step 2: Identify Sound Cards
@@ -227,7 +227,7 @@ following as `/etc/qmc.conf.d/60-wayland.conf`:
 }
 ```
 
-Restart `qm.service` after changing the configuration. See
+Restart `qmc.service` after changing the configuration. See
 [device configuration](../configuration.md#devices-and-seats) for path selections
 and additional input or render nodes that a deployment may need.
 
@@ -254,7 +254,7 @@ git clone https://github.com/containers/qm.git && cd qm
 make TARGETS=ros2_rolling subpackages
 sudo dnf install rpmbuild/RPMS/noarch/qm_ros2_rolling-0.6.7-1.fc40.noarch.rpm  -y
 sudo systemctl daemon-reload
-sudo systemctl restart qm.service  # if you have qm already running
+sudo systemctl restart qmc.service  # if you have qmc already running
 
 Testing using talker and listener examples
 $host> sudo qmc exec -t bash
@@ -289,16 +289,16 @@ Step 3: ssh machine install and verify
 
 ```bash
 sudo dnf install ./qm-kvm-0.7.4-1.fc41.noarch.rpm
-sudo systemctl restart qm  # if you have qm already running
+sudo systemctl restart qmc  # if you have qm already running
 ```
 
 Step 4: verify, configuration exist
 
 ```bash
-cat /usr/share/qm/qmc.conf.d/60-qm-kvm.conf
+cat /usr/share/qmc/qmc.conf.d/60-qmc-kvm.conf
 qmc inspect --field devices
 
- ls -ltr /etc/qm/containers/systemd/
+ ls -ltr /etc/qmc/containers/systemd/
 total 12
 -rw-r--r--. 1 root root  91 Jan  1  1970 nginx.container
 -rw-r--r--. 1 root root 188 Jul 21  2023 kvm.container
@@ -316,7 +316,7 @@ NAME="Fedora Linux"
 
 Some notes related to installing qm on ostree AutoSD image
 
-1. Check /var/qm size is larger then 1.5G
+1. Check /var/qmc size is larger then 1.5G
 2. Installing in ostree images with dnf command, requires running rpm-ostree usroverlay
 
 In case using aib schema to build your image, verify adding the following to build command

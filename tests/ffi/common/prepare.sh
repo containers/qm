@@ -30,12 +30,12 @@ prepare_test() {
 
 disk_cleanup() {
    # Clean large size files created by tests inside qm part
-   remove_file=$(find /var/qm -size +2G)
+   remove_file=$(find /var/qmc -size +2G)
    if [ -n "${remove_file}" ]; then
       exec_cmd "rm -rf ${remove_file}"
    fi
    # Remove all containers in qm (don't care about stop in clean-up)
-   if systemctl is-active --quiet qm.service; then
+   if systemctl is-active --quiet qmc.service; then
       exec_cmd "qmc exec /usr/bin/podman rm -af"
    else
       info_message "SKIP: qm is not running, nested 'podman rm -af' not executed."
@@ -44,7 +44,7 @@ disk_cleanup() {
       rm -f "${DROP_IN_DIR}"/90-ffi-*.conf
    fi
    exec_cmd "systemctl daemon-reload"
-   exec_cmd "systemctl restart qm"
+   exec_cmd "systemctl restart qmc"
    # Clean large size files created by tests inside host part
    remove_file=$(find /root -size +1G)
    if [ -n "${remove_file}" ]; then
@@ -65,9 +65,9 @@ cleanup_host_then_qm() {
 
 reload_config() {
    exec_cmd "systemctl daemon-reload"
-   exec_cmd "systemctl restart qm"
+   exec_cmd "systemctl restart qmc"
    # Add verification loop for qm status
-   if timeout 30 bash -c "until systemctl is-active qm; do sleep 1; done"; then
+   if timeout 30 bash -c "until systemctl is-active qmc; do sleep 1; done"; then
       info_message "PASS: Service QM is Active."
    else
       info_message "FAIL: Service QM is not Active"
@@ -80,7 +80,7 @@ running_container_in_qm() {
       info_message "FAIL: ffi-qm did not start within 60s"
       return 1
    fi
-   info_message "qm was started: $(systemctl status qm | grep Active | cut -d ';' -f 2)"
+   info_message "qm was started: $(systemctl status qmc | grep Active | cut -d ';' -f 2)"
 }
 
 # systemd can report ffi-qm Active before nested podman reliably accepts exec.

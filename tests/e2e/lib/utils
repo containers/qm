@@ -294,7 +294,7 @@ cleanup_node_services() {
            bluechictl disable "${node} ${srv}"
        done
        if grep -q "qm" <<< "${node}"; then
-           rm -rf /etc/qm/containers/systemd/*
+           rm -rf /etc/qmc/containers/systemd/*
            qmc exec bash -c "systemctl daemon-reload"
            qmc exec bash -c "systemctl reset-failed"
            qmc exec bash -c \

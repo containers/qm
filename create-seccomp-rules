@@ -16,8 +16,8 @@
 SECCOMP_CONTAINERS_FILE="/usr/share/containers/seccomp.json"
 SYSCALLS_TO_DENY=("sched_setscheduler" "sched_setattr")
 
-QM_PATH_SECCOMP="/usr/share/qm/seccomp-no-rt.json"
-QM_DIR="${QM_PATH_SECCOMP%/*}"
+QMC_PATH_SECCOMP="/usr/share/qmc/seccomp-no-rt.json"
+QMC_DIR="${QMC_PATH_SECCOMP%/*}"
 
 function remove_seccomp_entry_from_allow() {
     local syscall_name=$1
@@ -109,18 +109,18 @@ if [ ! -f "${SECCOMP_CONTAINERS_FILE}" ]; then
     exit 1
 fi
 
-if [ ! -d "${QM_DIR}" ]; then
-    echo "Exiting... unable to find ${QM_DIR}"
+if [ ! -d "${QMC_DIR}" ]; then
+    echo "Exiting... unable to find ${QMC_DIR}"
     exit 1
 fi
 
 # Copying original seccomp.json
-cp "${SECCOMP_CONTAINERS_FILE}" "${QM_PATH_SECCOMP}"
+cp "${SECCOMP_CONTAINERS_FILE}" "${QMC_PATH_SECCOMP}"
 
 for syscall in "${SYSCALLS_TO_DENY[@]}"; do
     # Remove syscall entry from the allow list
-    remove_seccomp_entry_from_allow "${syscall}" "${QM_PATH_SECCOMP}"
+    remove_seccomp_entry_from_allow "${syscall}" "${QMC_PATH_SECCOMP}"
 
     # Add syscall to the deny list
-    add_syscall_deny_list "${syscall}" "${QM_PATH_SECCOMP}"
+    add_syscall_deny_list "${syscall}" "${QMC_PATH_SECCOMP}"
 done

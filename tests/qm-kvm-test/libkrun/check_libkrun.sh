@@ -5,7 +5,7 @@ source ../../e2e/lib/utils
 
 install_libkrun() {
     info_message "install_libkrun(): install libkrun and crun-krun"
-    exec_cmd "dnf install --setopt=reposdir=/usr/lib/qm/rootfs/etc/yum.repos.d --installroot=/usr/lib/qm/rootfs -y libkrun crun-krun"
+    exec_cmd "dnf install --setopt=reposdir=/usr/lib/qmc/rootfs/etc/yum.repos.d --installroot=/usr/lib/qmc/rootfs -y libkrun crun-krun"
 }
 
 check_libkrun() {

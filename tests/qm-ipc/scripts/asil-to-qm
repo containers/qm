@@ -12,12 +12,12 @@ info_message "Creating IPC files for mode: ASIL to QM"
 # Define file paths for both modes
 QMQM_SOCKET=""
 QMQM_EXTRA_VOLUME=""
-QMQM_SERVER="/etc/qm/containers/systemd/ipc_server.container"
-QMQM_CLIENT="/etc/qm/containers/systemd/ipc_client.container"
+QMQM_SERVER="/etc/qmc/containers/systemd/ipc_server.container"
+QMQM_CLIENT="/etc/qmc/containers/systemd/ipc_client.container"
 
 ASIL_SOCKET="/etc/systemd/system/ipc_server.socket"
 ASIL_SERVER="/etc/containers/systemd/ipc_server.container"
-ASIL_CLIENT="/etc/qm/containers/systemd/ipc_client.container"
+ASIL_CLIENT="/etc/qmc/containers/systemd/ipc_client.container"
 ASIL_EXTRA_VOLUME="/etc/qmc.conf.d/90-ipc-volume.conf"
 
 # asil to qm
@@ -53,8 +53,8 @@ cat <<EOF > "$EXTRA_VOLUME"
 {"mounts": [{"source": "/run/ipc", "destination": "/run/ipc"}]}
 EOF
 
-mkdir -p /etc/systemd/system/qm.service.d
-cat > /etc/systemd/system/qm.service.d/90-ipc.conf <<'EOF'
+mkdir -p /etc/systemd/system/qmc.service.d
+cat > /etc/systemd/system/qmc.service.d/90-ipc.conf <<'EOF'
 [Unit]
 Requires=ipc_server.service
 After=ipc_server.service
@@ -90,7 +90,7 @@ Image=quay.io/qm-images/ipc/client
 Network=none
 $ENVIRONMENT
 Volume=$VOLUME_PATH
-SecurityLabelType=qm_container_ipc_t
+SecurityLabelType=qmc_container_ipc_t
 [Service]
 Restart=always
 [Install]
@@ -107,7 +107,7 @@ info_message "restart ipc_server"
 systemctl restart ipc_server
 
 info_message "restarting qm..."
-systemctl restart qm
+systemctl restart qmc
 
 sleep 15
 

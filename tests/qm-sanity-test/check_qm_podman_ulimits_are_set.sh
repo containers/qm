@@ -5,7 +5,7 @@ source ../e2e/lib/utils
 
 U_NOFILE_PRCTG=${NOFILE_RATIO:-0.5}
 U_NPROC_PRCTG=${NPROC_RATIO:-0.75}
-QM_CTR_CFG=/etc/qm/containers/containers.conf
+QM_CTR_CFG=/etc/qmc/containers/containers.conf
 
 # Verify podman run and exec container inside qm with service file
 check_qm_podman_ulimits_are_set(){

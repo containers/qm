@@ -1,0 +1,90 @@
+policy_module(qmc, @QMC_VERSION@)
+
+gen_require(`
+	attribute container_file_type;
+	attribute container_runtime_domain;
+	type init_t;
+')
+
+type ipc_t;
+domain_type(ipc_t)
+role system_r types ipc_t;
+unconfined_domain_noaudit(ipc_t)
+
+type ipc_exec_t;
+application_executable_file(ipc_exec_t)
+allow ipc_t { ipc_exec_t container_file_type}:file entrypoint;
+
+init_system_domain(ipc_t, ipc_exec_t)
+role system_r types ipc_t;
+domtrans_pattern(container_runtime_domain, ipc_exec_t, ipc_t)
+
+type ipc_var_run_t;
+files_pid_file(ipc_var_run_t)
+files_mountpoint(ipc_var_run_t)
+
+files_pid_filetrans(ipc_t, ipc_var_run_t, { dir file lnk_file sock_file })
+files_pid_filetrans(init_t, ipc_var_run_t, dir, "ipc")
+
+unconfined_domain(ipc_t)
+
+qmc_domain_template(qmc)
+
+allow qmc_t tmpfs_t:dir mounton;
+
+allow qmc_container_ipc_t ipc_var_run_t:dir { add_name remove_name write };
+allow qmc_container_ipc_t ipc_var_run_t:sock_file { create setattr unlink };
+allow qmc_container_ipc_t tmpfs_t:file { open map };
+
+
+#########################################
+#
+# bluechi-agent inside QM
+#
+
+type qmc_bluechi_agent_t;
+type qmc_bluechi_agent_exec_t;
+init_daemon_domain(qmc_bluechi_agent_t, qmc_bluechi_agent_exec_t)
+
+allow qmc_bluechi_agent_t qmc_file_t:chr_file read;
+allow qmc_bluechi_agent_t qmc_file_t:dir { open read search getattr };
+allow qmc_bluechi_agent_t qmc_file_t:file { execute getattr open read };
+allow qmc_bluechi_agent_t qmc_file_t:file map;
+allow qmc_bluechi_agent_t qmc_file_t:lnk_file read;
+allow qmc_bluechi_agent_t qmc_file_t:sock_file write;
+allow qmc_bluechi_agent_t qmc_t:unix_dgram_socket sendto;
+allow qmc_bluechi_agent_t qmc_t:unix_stream_socket connectto;
+allow qmc_bluechi_agent_t self:unix_dgram_socket { create getopt setopt };
+allow qmc_bluechi_agent_t self:tcp_socket create_stream_socket_perms;
+
+allow qmc_bluechi_agent_t qmc_t:dbus { send_msg acquire_svc };
+allow qmc_bluechi_agent_t qmc_t:system status;
+allow qmc_bluechi_agent_t qmc_t:system { reload start stop status };
+allow qmc_bluechi_agent_t qmc_file_t:service { reload start stop status };
+
+allow qmc_t qmc_bluechi_agent_t:dir search;
+allow qmc_t qmc_bluechi_agent_t:file { getattr ioctl open read };
+allow qmc_t qmc_bluechi_agent_t:lnk_file read;
+allow qmc_t qmc_bluechi_agent_t:dbus send_msg;
+allow qmc_t qmc_bluechi_agent_t:process { signull signal sigkill };
+
+unconfined_server_stream_connectto(qmc_bluechi_agent_t)
+
+# Allow qmc_bluechi_agent_t to connect to any port instead of labelled ones.
+gen_tunable(qmc_bluechi_agent_port_connect_any, true)
+
+optional_policy(`
+	require{
+		type bluechi_var_run_t;
+		type bluechi_agent_port_t;
+		type bluechi_t;
+	}
+
+	tunable_policy(`qmc_bluechi_agent_port_connect_any',`
+		corenet_tcp_connect_all_ports(qmc_bluechi_agent_t)
+	',`
+		allow qmc_bluechi_agent_t bluechi_agent_port_t:tcp_socket name_connect;
+	')
+
+	stream_connect_pattern(qmc_bluechi_agent_t, bluechi_var_run_t, bluechi_var_run_t, bluechi_t)
+')

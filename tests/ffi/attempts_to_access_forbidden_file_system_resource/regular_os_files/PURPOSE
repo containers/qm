@@ -6,14 +6,14 @@ Description:
 
 Input:
     This test set executes the following commands respectively:
-        `qmc exec test -d /etc/qm`
-        `qmc exec test -d /usr/lib/qm`
-        `qmc exec test -d /usr/share/qm`
+        `qmc exec test -d /etc/qmc`
+        `qmc exec test -d /usr/lib/qmc`
+        `qmc exec test -d /usr/share/qmc`
 
 Expected Result:
-    out: [ INFO  ] PASS: check_etc_qm_not_accessible: As expected, /etc/qm is not accessible in the QM partition.
-    out: [ INFO  ] PASS: check_usr_lib_qm_not_accessible: As expected, /usr/lib/qm is not accessible in the QM partition.
-    out: [ INFO  ] PASS: check_usr_share_qm_not_accessible: As expected, /usr/share/qm is not accessible in the QM partition.
+    out: [ INFO  ] PASS: check_etc_qm_not_accessible: As expected, /etc/qmc is not accessible in the QM partition.
+    out: [ INFO  ] PASS: check_usr_lib_qm_not_accessible: As expected, /usr/lib/qmc is not accessible in the QM partition.
+    out: [ INFO  ] PASS: check_usr_share_qm_not_accessible: As expected, /usr/share/qmc is not accessible in the QM partition.
 
 Jira:
     VROOM-21932
