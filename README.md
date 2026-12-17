@@ -2,6 +2,7 @@
 
 - [Topics](#topics)
   - [QM is a containerized environment for running functional safety Quality Management software](#qm-is-a-containerized-environment-for-running-functional-safety-quality-management-software)
+  - [Breaking changes in 2.0](#breaking-changes-in-20)
   - [QM SELinux policy](#qm-selinux-policy)
   - [BlueChi](#bluechi)
   - [RPM building dependencies](#rpm-building-dependencies)
@@ -45,6 +46,32 @@ command options and examples.
 Software installed in the QM environment under `/usr/lib/qm/rootfs` is
 automatically isolated from the host. To further isolate these processes
 from other processes in the QM, developers can use container tools, such as Podman.
+
+## Breaking changes in 2.0
+
+The 2.0 release was a major breaking change, which changed QM to not
+depend on Podman, but to directly use crun. This makes qm much faster
+to boot, which allows much better integration with the system.
+
+The overall idea is unchanged in 2.x, but these are the main
+differences to an end user:
+
+- **JSON configuration:** Container settings now belong in `/etc/qm.conf`
+  or `/etc/qm.conf.d/*.conf`, replacing the outer-container Quadlet overrides
+  and their environment-variable settings. Systemd resource limits and service
+  ordering belong in `/etc/systemd/system/qm.service.d/*.conf`. Use
+  `qmc inspect` to view the merged configuration and restart `qm.service` to
+  apply changes. See the [configuration reference](docs/docs/configuration.md).
+- **Different launcher** To launch processes inside the container, use
+  `qmc exec ...`, instead of the old `podman qm exec ...`.
+- **Better integration** There is now a qmc-integration rpm you can
+  install in the qmc rootfs, which allow features like synchronizing
+  network status with the host. Additionally the systemd output
+  (e.g. during boot) in the qm container is visible in the host
+  journal (in the qmc.service output).
+
+For the legacy Podman-based version and its documentation, see the
+[`qm-1.3.z` branch](https://github.com/containers/qm/tree/qm-1.3.z).
 
 ## QM SELinux policy
 
