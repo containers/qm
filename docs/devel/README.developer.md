@@ -1,8 +1,8 @@
 # Developers documentation
 
-## Building QM rpm manually with changes
+## Building qmc rpm manually with changes
 
-Building QM locally with changes for tests is a recommended practice,
+Building qmc locally with changes for tests is a recommended practice,
 especially for testing new features before submitting a pull request.
 
 **1.** Prerequisites
@@ -19,8 +19,8 @@ dnf builddep rpm/qm.spec
 
 **3.** Build the RPM
 
-Select a QM version that is a higher number from the current one.
-For example, if today's QM version is 0.6.2, set it to 1.0 so that
+Select a qmc version that is a higher number from the current one.
+For example, if today's qmc version is 0.6.2, set it to 1.0 so that
 the RPM created is identifiable as yours.
 
 ```bash
@@ -33,25 +33,25 @@ You can export **RPM_TOPDIR** to change the path where the rpm will be placed.
 For example:
 
 ```bash
-env TMPDIR=/var/tmp make rpm VERSION=1.0 RPM_TOPDIR=/var/tmp/qm-rpmbuild
+env TMPDIR=/var/tmp make rpm VERSION=1.0 RPM_TOPDIR=/var/tmp/qmc-rpmbuild
 ```
 
-## Building CentOS AutoSD and QM manually
+## Building CentOS AutoSD and qmc manually
 
 During development, it is common to conduct integration tests to ensure your
 changes work well with other components within the overall solution.
 In our case, it's best to test against the CentOS Automotive Stream
 Distribution (AutoSD) image.
 
-Once you have the new [RPM](#building-qm-rpm-manually-with-changes), follow these steps:
+Once you have the new [RPM](#building-qmc-rpm-manually-with-changes), follow these steps:
 
 **1.** Make sure the new rpm is located in **/USER/rpmbuild/RPMS/**
 
 Example
 
 ```bash
-ls /root/rpmbuild/RPMS/x86_64/qm-1.0-1.x86_64.rpm
-/root/rpmbuild/RPMS/x86_64/qm-1.0-1.x86_64.rpm
+ls /root/rpmbuild/RPMS/x86_64/qmc-1.0-1.x86_64.rpm
+/root/rpmbuild/RPMS/x86_64/qmc-1.0-1.x86_64.rpm
 ```
 
 **2.** Download additional packages required by the image
@@ -78,9 +78,10 @@ The following commands will execute:
 - Install the podman package
 - Clone the sample-images repository and required submodules (automotive-image-builder)
 - Cleanups before a fresh build
-- Finally creates a new qcow2 image (BASED ON distro name, mode (ostree or regular) and uses the qemu-qm-container sample image)
+- Finally creates a new qcow2 image (BASED ON distro name, mode (ostree or regular) and uses the qemu-qm-container
+  sample image)
   NOTE:
-  - The path for the new QM rpm file (/root/rpmbuild/RPMS/x86_64)
+  - The path for the new qmc rpm file (/root/rpmbuild/RPMS/x86_64)
   - extra_rpms - useful for debug.
   - ssh enabled
 
@@ -99,20 +100,22 @@ sudo ./auto-image-builder.sh build \
     --define "ssh_permit_root_login=true" \
     --define "ssh_permit_password_auth=true" \
     --define "extra_repos=[{id: local,baseurl: file:///root/rpmbuild/RPMS/x86_64}]" \
-    --define "extra_rpms=[qm-1.0, vim-enhanced, openssh-server, openssh-clients, python3, polkit, rsync, strace, dnf, gdb]" \
+    --define "extra_rpms=[qmc-1.0, vim-enhanced, openssh-server, openssh-clients, python3, polkit, rsync, strace, dnf, gdb]" \
     --target qemu \
     qm.aib.yml \
-    cs10-qemu-qm-container.x86_64.qcow2
+    cs10-qemu-qmc-container.x86_64.qcow2
 ```
 
 If you would like more information on building automotive images with automotive-image-builder, please see the
 [Automotive SIG pages for AutoSD](https://sigs.centos.org/automotive/getting-started/about-automotive-image-builder/)
 
 Run the virtual machine, default user: root, pass: password.
-To change default values, use the [defaults.ipp.yml](https://gitlab.com/CentOS/automotive/src/automotive-image-builder/-/blob/main/include/defaults.ipp.yml) file.
+To change default values, use the
+[defaults.ipp.yml](https://gitlab.com/CentOS/automotive/src/automotive-image-builder/-/blob/main/include/defaults.ipp.yml)
+file.
 
 ```bash
-./automotive-image-builder/automotive-image-runner --nographics ./cs10-qemu-qm-container.x86_64.qcow2
+./automotive-image-builder/automotive-image-runner --nographics ./cs10-qemu-qmc-container.x86_64.qcow2
 ```
 
 ## Native build and tests
@@ -126,7 +129,7 @@ from `VERSION` (or the `VERSION` override for a local RPM).
 meson setup build --prefix=/usr
 meson compile -C build
 env TMPDIR=/var/tmp meson test -C build --print-errorlogs
-DESTDIR=/var/tmp/qm-stage meson install -C build
+DESTDIR=/var/tmp/qmc-stage meson install -C build
 ```
 
 C dependencies are json-c, libmnl, libnftables and libsystemd >=254.
@@ -143,7 +146,7 @@ requires SELinux enforcing and exercises local nested workloads with user
 namespaces both disabled and required. Existing TMT/FFI tests remain separate.
 
 The outer launcher and its cleanup state use `/run/qmc`; application Podman state
-inside QM remains managed by Podman. Changes to runtime behavior should include
+inside qmc remains managed by Podman. Changes to runtime behavior should include
 focused regressions in `tests/qmc/` and an installed-service VM run when relevant.
 
 ## Lint checks

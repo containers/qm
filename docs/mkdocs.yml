@@ -1,23 +1,23 @@
-site_name: QM Documentation
+site_name: qmc Documentation
 
 repo_url: https://github.com/containers/qm
 repo_name: qm
 edit_uri: blob/main/docs/docs/
 
-copyright: Copyright Contributors to the QM project
+copyright: Copyright Contributors to the qmc project
 nav:
   - Home: index.md
   - Getting Started: getting_started.md
-  - Using QM: usage.md
+  - Using qmc: usage.md
   - qmc commands: qmc.md
   - Configuration: configuration.md
   - Setting up IPC: ipc.md
   - How To:
     - Android container: how_tos/android.md
-    - Networking with QM: how_tos/network.md
-    - Changing variables in QM: how_tos/qm_variables.md
+    - Networking with qmc: how_tos/network.md
+    - Changing variables in qmc: how_tos/qm_variables.md
   - Experimental:
-    - QM Subpackages: experimental/subpackages.md
+    - qmc Subpackages: experimental/subpackages.md
   - Additional resources: resources.md
 
 theme:
