@@ -1,12 +1,12 @@
-# QM configuration reference
+# qmc configuration reference
 
 ## Name
 
-qmc.conf - JSON configuration for the QM container
+qmc.conf - JSON configuration for the qmc container
 
 ## Files and precedence
 
-QM reads these files in order:
+qmc reads these files in order:
 
 1. `/usr/share/qmc/qmc.conf`
 2. `/usr/share/qmc/qmc.conf.d/*.conf`, sorted by filename
@@ -47,7 +47,7 @@ capabilities or seccomp path. Use drop-ins for ordinary customization.
 | `hostname` | String; `qmc` |
 | `rootfs` | Absolute rootfs path; vendor default `/usr/lib/qmc/rootfs` |
 | `read-only` | Boolean; `true`. Set to `false` for a writable rootfs |
-| `ip` | QM IPv4 address; `10.90.0.2` |
+| `ip` | qmc IPv4 address; `10.90.0.2` |
 | `gateway` | Host-side IPv4 address; `10.90.0.1` |
 | `prefix-length` | Integer 1–31; `24` |
 | `publish-ports` | Array of `"[IPv4:]host-port:container-port[/protocol]"` strings; none by default |
@@ -68,21 +68,21 @@ host defaults are `/etc/qmc` for `/etc`,
 `/var/qmc` for `/var`, and `/var/qmc/tmp` for `/var/tmp`. Use setup's `--rootfs`,
 `--rwetcfs` and `--rwvarfs` options when preparing different locations; setup
 writes matching container settings and service mount dependencies. Moving an
-existing installation also requires moving its data while QM is stopped.
+existing installation also requires moving its data while qmc is stopped.
 
 The resolver source defaults to the host's upstream systemd-resolved file when
 available, otherwise `/etc/resolv.conf`. Supplied service watchers refresh DNS
-and `/etc/hosts` inside QM. Custom resolver paths outside the watched locations
+and `/etc/hosts` inside qmc. Custom resolver paths outside the watched locations
 need a corresponding systemd path-unit override.
 
-QM supports an isolated IPv4 network with outbound masquerading. IP and gateway
+qmc supports an isolated IPv4 network with outbound masquerading. IP and gateway
 must be distinct usable addresses in the same subnet. Host firewall policy must
 permit forwarding for it. Outer host networking is not supported. Application
-Podman networking inside QM remains available.
+Podman networking inside qmc remains available.
 
 ## Published ports
 
-Publish services from QM to the host with `/etc/qmc.conf.d/50-ports.conf`:
+Publish services from qmc to the host with `/etc/qmc.conf.d/50-ports.conf`:
 
 ```json
 {
@@ -121,7 +121,7 @@ source file to stop publishing them.
 }
 ```
 
-Create and label shared source directories appropriately before starting QM.
+Create and label shared source directories appropriately before starting qmc.
 Mount entries require absolute `source` and `destination` paths. `optional: true`
 skips a missing source; other lookup failures remain errors. `options` supplies
 mount flags, while qmc always adds recursive bind and private propagation.
@@ -177,7 +177,7 @@ Vendor policy adds all known capabilities, then removes `CAP_SYS_BOOT` and
 {"capabilities": [{"name": "CAP_SYS_RESOURCE"}]}
 ```
 
-Changes affect capability-dependent seccomp filtering. QM's generated seccomp
+Changes affect capability-dependent seccomp filtering. qmc's generated seccomp
 profile restricts realtime scheduling. To use the standard containers profile,
 set `seccomp` to `/usr/share/containers/seccomp.json`. Omitting the path falls
 back to the base configuration's inline filter; the shipped base requires the
@@ -196,7 +196,7 @@ automatic detection explicitly.
 
 The `/usr/share/qmc/userns enable` helper creates accounts, mappings and a required
 mode drop-in; `disable` removes its mappings and writes an off drop-in. Restart
-QM after using either command. Use `--qmc-root-dir` for a custom prepared rootfs.
+qmc after using either command. Use `--qmc-root-dir` for a custom prepared rootfs.
 
 The rootfs and writable etc/var trees must already have their on-disk ownership
 shifted into the configured subordinate-ID ranges, for example during image
@@ -223,7 +223,7 @@ CPUWeight=50
 ```
 
 Then run `systemctl daemon-reload` and restart `qmc.service`. Service limits cover
-the launcher and all QM processes. The JSON `memory-max` setting instead limits
+the launcher and all qmc processes. The JSON `memory-max` setting instead limits
 the payload cgroup beneath the service, including nested workloads. The stricter
 applicable limit wins. Configure startup dependencies with systemd `[Unit]`
 `Requires=`, `After=` and `RequiresMountsFor=` settings.

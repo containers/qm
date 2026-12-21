@@ -1,26 +1,26 @@
-# Using QM
+# Using qmc
 
-This section describes how to interact with QM.
+This section describes how to interact with qmc.
 
-## Installing software inside QM partition
+## Installing software inside qmc partition
 
 ```bash
 dnf --installroot /usr/lib/qmc/rootfs/ install vim -y
 ```
 
-## Removing software inside QM partition
+## Removing software inside qmc partition
 
 ```bash
 dnf --installroot /usr/lib/qmc/rootfs/ remove vim -y
 ```
 
-## Copying files to QM partition
+## Copying files to qmc partition
 
 Please note: This process is only applicable for regular images.
 OSTree images are read-only, and any files must be included during the build process.
 
 Once this is understood, proceed by executing the following command on the host after
-the QM package has been installed.
+the qmc package has been installed.
 
 ```bash
 #host> cp file_to_be_copied /usr/lib/qmc/rootfs/root
@@ -29,7 +29,7 @@ bash-5.1> ls /root
 file_to_be_copied
 ```
 
-## Managing the QM service
+## Managing the qmc service
 
 ```sh
 systemctl status qmc.service
@@ -40,7 +40,7 @@ qmc inspect
 qmc inspect --field rootfs
 ```
 
-The host starts QM with the native `qmc.service`. Manage application services and
+The host starts qmc with the native `qmc.service`. Manage application services and
 Podman containers inside it with `qmc exec`, for example:
 
 ```sh
@@ -48,7 +48,7 @@ qmc exec systemctl list-units
 qmc exec podman ps
 ```
 
-## Extending QM configuration
+## Extending qmc configuration
 
 Create `/etc/qmc.conf.d/50-devices.conf` to expose an optional host device:
 
@@ -56,7 +56,7 @@ Create `/etc/qmc.conf.d/50-devices.conf` to expose an optional host device:
 {"devices": [{"source": "/dev/net/tun", "optional": true}]}
 ```
 
-Check the configuration and restart QM to apply it:
+Check the configuration and restart qmc to apply it:
 
 ```sh
 qmc inspect
@@ -64,16 +64,18 @@ systemctl restart qmc.service
 ```
 
 Use `/etc/systemd/system/qmc.service.d/*.conf` for service limits and ordering,
-then run `systemctl daemon-reload` before restarting QM. See the
+then run `systemctl daemon-reload` before restarting qmc. See the
 [command reference](qmc.md), and [configuration reference](configuration.md).
 
 ## Managing CPU usage
 
-Using the steps below, it's possible to manage CPU usage of the `qmc.service` by modifying service attributes and utilizing drop-in files.
+Using the steps below, it's possible to manage CPU usage of the `qmc.service` by modifying service attributes and
+utilizing drop-in files.
 
 ### Setting the CPUWeight attribute
 
-Modifying the `CPUWeight` attribute affects the priority of the `qmc.service`. A higher value prioritizes the service, while a lower value deprioritizes it.
+Modifying the `CPUWeight` attribute affects the priority of the `qmc.service`. A higher value prioritizes the service,
+while a lower value deprioritizes it.
 
 Inspect the current CPUWeight value:
 
@@ -89,7 +91,9 @@ systemctl set-property qmc.service CPUWeight=500
 
 ### Limiting CPUQuota
 
-It's also possible to limit the percentage of the CPU allocated to the `qmc.service` by defining `CPUQuota`. The percentage specifies how much CPU time the unit shall get at maximum, relative to the total CPU time available on one CPU.
+It's also possible to limit the percentage of the CPU allocated to the `qmc.service` by defining `CPUQuota`.
+The percentage specifies how much CPU time the unit shall get at maximum, relative to the total CPU time available
+on one CPU.
 
 Inspect the current `CPUQuota` value via the `CPUQuotaPerSecUSec` property:
 
@@ -144,7 +148,7 @@ Expected output:
       1 root      20   0   65576  37904  11116 S   0.0   0.1   0:40.00 systemd
 ```
 
-## Connecting to QM
+## Connecting to qmc
 
 ```console
 # qmc exec -t bash
@@ -192,14 +196,14 @@ connect-to-VM-via-SSH> ssh root@127.0.0.1 \
 lrwxrwxrwx. 1 root root 0 May  1 04:33 /proc/self/ns/net -> 'net:[4026531840]'
 ```
 
-### QM
+### qmc
 
 ```console
 bash-5.1# ls -l /proc/self/ns/net
 lrwxrwxrwx. 1 root root 0 May  1 04:33 /proc/self/ns/net -> 'net:[4026532287]'
 ```
 
-## Debugging with podman in QM
+## Debugging with podman in qmc
 
 ```console
 bash-5.1# podman --root /usr/lib/containers/storage pull alpine
@@ -209,7 +213,9 @@ mkdir /usr/lib/containers/storage: read-only file system
 
 ## Debugging with quadlet
 
-Imagine a situation where you have a Quadlet container inside QM that isn't starting, and you're unsure why. The best approach is to log into the QM, run the ```quadlet --dryrun``` command, and analyze what's happening. Here's how you can troubleshoot the issue step by step.
+Imagine a situation where you have a Quadlet container inside qmc that isn't starting, and you're unsure why. The best
+approach is to log into the qmc, run the ```quadlet --dryrun``` command, and analyze what's happening. Here's how you
+can troubleshoot the issue step by step.
 
 ```bash
 $ sudo qmc exec -t bash
@@ -223,4 +229,6 @@ quadlet-generator[1068]: converting "ros2.container": unsupported key 'Command' 
 bash-5.1#
 ```
 
-As you can see above, the error occurs because the Quadlet is attempting to use an unsupported key from the Service section in the Container group. Removing the unsupported key ```Command``` from ```ros2.container``` and then reloading or restarting the service should resolve the issue.
+As you can see above, the error occurs because the Quadlet is attempting to use an unsupported key from the Service
+section in the Container group. Removing the unsupported key ```Command``` from ```ros2.container``` and then reloading
+or restarting the service should resolve the issue.

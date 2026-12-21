@@ -1,4 +1,4 @@
-% QMC 8
+% qmc 8
 
 ## NAME
 
@@ -10,18 +10,19 @@ This package allows users to set up an environment that prevents applications
 and container tools from interfering with other processes on the
 system.
 
-The QM runs its own version of systemd and Podman to isolate not only the
+The qmc runs its own version of systemd and Podman to isolate not only the
 applications and containers launched by systemd and Podman but also systemd and
-Podman themselves. In other words, the systemd and Podman launched within the QM environment cannot affect the systemd or Podman processes running outside of that environment.
+Podman themselves. In other words, the systemd and Podman launched within the qmc environment cannot affect the systemd
+or Podman processes running outside of that environment.
 
-Software installed into the QM environment under the /usr/lib/qmc/rootfs
+Software installed into the qmc environment under the /usr/lib/qmc/rootfs
 directory is automatically isolated from the host. If developers need to
-further isolate their applications from other processes in the QM, they should
+further isolate their applications from other processes in the qmc, they should
 use container tools like Podman.
 
 ## INSTALL
 
-After the QM software package is installed, execute the
+After the qmc software package is installed, execute the
 /usr/share/qmc/setup script to setup and install the /usr/lib/qmc/rootfs
 with packages to run an isolated environment. The setup script installs the
 **selinux-policy-targeted**, **podman**, **systemd**, and **bluechi** packages.
@@ -39,7 +40,7 @@ journalctl -b -u qmc.service
 
 Use JSON `/etc/qmc.conf.d/*.conf` files for container settings and systemd
 `/etc/systemd/system/qmc.service.d/*.conf` files for service limits and ordering.
-See qmc.conf(5). Inspect configuration with `qmc inspect`, then restart QM.
+See qmc.conf(5). Inspect configuration with `qmc inspect`, then restart qmc.
 Systemd drop-ins also require `systemctl daemon-reload`.
 
 The default rootfs is `/usr/lib/qmc/rootfs`, with writable `/etc/qmc` and `/var/qmc`.
@@ -47,10 +48,10 @@ Setup accepts `--rootfs`, `--rwetcfs` and `--rwvarfs` to prepare custom location
 Package removal preserves these filesystems. To explicitly remove them before
 uninstalling, run `/usr/share/qmc/setup --remove-qmc-rootfs`.
 
-## Install Additional packages in QM
+## Install Additional packages in qmc
 
-If other packages need to be added into the QM environment, use the `dnf` command
-on the host. For example, the following example installs the dnf command into the QM environment:
+If other packages need to be added into the qmc environment, use the `dnf` command
+on the host. For example, the following example installs the dnf command into the qmc environment:
 
 ```console
 # dnf install --installroot=/usr/lib/qmc/rootfs dnf
@@ -66,9 +67,9 @@ Installing:
 ...
 ```
 
-## Entering the QM
+## Entering the qmc
 
-Use qmc(1) to run a command or enter a shell inside QM.
+Use qmc(1) to run a command or enter a shell inside qmc.
 
 ```console
 sh-5.2# qmc exec -t sh
@@ -83,9 +84,9 @@ system_u:system_r:qmc_t:s0
 ```
 
 Notice that the process is running as `qmc_t`, indicating that the process is a
-confined QM process within the QM environment.
+confined qmc process within the qmc environment.
 
-Containers can now be run within the QM environment using Podman.
+Containers can now be run within the qmc environment using Podman.
 
 ```console
 sh-5.2# podman run --rm ubi9-minimal echo hi
@@ -101,17 +102,17 @@ hi
 ```
 
 It is recommended that Podman quadlets are used to run additional containerized
-applications within the QM. All applications within the QM environment are
-prevented from interfering with applications running outside of the QM
+applications within the qmc. All applications within the qmc environment are
+prevented from interfering with applications running outside of the qmc
 environment.
 
-## Configuring bluechi agent in the QM
+## Configuring bluechi agent in the qmc
 
-Setup derives QM's BlueChi agent configuration from the host configuration,
-with the node name prefixed by `qm.`. Customize the agent inside QM through
+Setup derives qmc's BlueChi agent configuration from the host configuration,
+with the node name prefixed by `qm.`. Customize the agent inside qmc through
 `/etc/qmc/bluechi/agent.conf.d/` on the host (or the configured writable etc tree).
 
-## Using systemd drop-in with QM
+## Using systemd drop-in with qmc
 
 The systemd drop-in feature allows users to extend or modify the configuration of systemd units without directly editing the unit files provided by the system package.
 
@@ -135,7 +136,7 @@ Prints the qm rootfs location previously configured during setup.
 
 ### qmc-storage-settings
 
-Setup the initial QM configuration for storage using the follow config files and changes:
+Setup the initial qmc configuration for storage using the follow config files and changes:
 
 - `${ROOTFS}/etc/containers/storage.conf`
   - uncomment `additionalimagestores`

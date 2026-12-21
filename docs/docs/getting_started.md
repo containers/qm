@@ -1,9 +1,9 @@
-## Installing QM
+## Installing qmc
 
-The first step to getting started with QM is installation.
+The first step to getting started with qmc is installation.
 
 Fedora or CentOS Stream 10:
-On Fedora and CentOS-Stream systems (with EPEL repository enabled), QM can be directly installed via:
+On Fedora and CentOS-Stream systems (with EPEL repository enabled), qmc can be directly installed via:
 
 ```bash
 dnf install qmc
@@ -11,14 +11,14 @@ dnf install qmc
 
 ### RPM Mirrors
 
-Looking for a specific version of QM?
+Looking for a specific version of qmc?
 Search in the mirrors list below.
 
-[CentOS Automotive SIG - qm package](https://mirror.stream.centos.org/SIGs/10-stream/automotive/aarch64/packages-main/Packages/q/)
+[CentOS Automotive SIG - qmc package](https://mirror.stream.centos.org/SIGs/10-stream/automotive/aarch64/packages-main/Packages/q/)
 
-## Preparing and starting QM
+## Preparing and starting qmc
 
-Automotive images normally prepare the QM rootfs during the image build.
+Automotive images normally prepare the qmc rootfs during the image build.
 For a regular writable installation, use:
 
 ```sh
@@ -34,14 +34,14 @@ The launcher keeps the rootfs read-only and provides writable etc and var trees.
 ## User namespaces
 
 The default `auto` mode enables user namespaces when both host subordinate-ID
-files contain ranges for `qmc_root`; otherwise QM runs without them.
+files contain ranges for `qmc_root`; otherwise qmc runs without them.
 The helper creates the accounts, ranges and a `userns: required` drop-in:
 
 ```sh
 sudo /usr/share/qmc/userns enable
 ```
 
-Before restarting QM, prepare the rootfs and writable etc/var trees with on-disk
+Before restarting qmc, prepare the rootfs and writable etc/var trees with on-disk
 ownership matching those ranges, for example with automotive-image-builder.
 The helper does not shift filesystem ownership. Use `--qmc-root-dir` when the
 prepared rootfs has a custom location. To disable:

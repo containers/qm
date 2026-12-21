@@ -3,30 +3,32 @@
 Subpackages are **experimental approach** to deliver in a single point (RPM) dropin files
 and additional requirements.
 
-The qm project is designed to provide a flexible and modular environment for managing
+The qmc project is designed to provide a flexible and modular environment for managing
 Quality Management (QM) software in containerized environments. One of the key features
-of the qm package is its support for sub-package(s), such as the qm-dropin sub-packages.
+of the qmc package is its support for sub-package(s), such as the qmc-dropin sub-packages.
 These sub-packages are not enabled by default and are optional. However,  allow users
-to easily extend or customize their QM environment by adding specific configurations,
-tools, or scripts to the containerized QM ecosystem by simple installing or uninstalling
+to easily extend or customize their qmc environment by adding specific configurations,
+tools, or scripts to the containerized qmc ecosystem by simple installing or uninstalling
 a RPM package into the system.
 
-The key features of QM Sub-Packages are
+The key features of qmc Sub-Packages are
 
 - **Modularity**
   - No configuration change, no typo or distribution rebuild/update.
     - Just dnf install/remove from the traditional rpm schema.
 - **Customizability**
-  - Users can easily add specific configurations to enhance or modify the behavior of their QM containers.
+  - Users can easily add specific configurations to enhance or modify the behavior of their qmc containers.
 - **Maintainability**
-  - Sub-packages ensure that the base qm package remains untouched, allowing easy updates without breaking custom configurations.
+  - Sub-packages ensure that the base qmc package remains untouched, allowing easy updates without breaking custom
+    configurations.
 - **Simplicity**
-  - Like qm-dropin provide a clear directory structure and templates to guide users in customizing their QM environment.
+  - Like qm-dropin provide a clear directory structure and templates to guide users in customizing their qmc
+    environment.
 
 !!! note
-    The following sections describe the currently available QM subpackages.
+    The following sections describe the currently available qmc subpackages.
 
-## Building QM sub-packages
+## Building qmc sub-packages
 
 Choose one of the following sub-packages and build using make.
 
@@ -40,7 +42,7 @@ ls rpmbuild/RPMS/noarch/
 qm-mount-bind-video-<version>-<release>.noarch.rpm
 ```
 
-## Installing QM sub-packages
+## Installing qmc sub-packages
 
 ```bash
 $ sudo dnf install ./rpmbuild/RPMS/noarch/qm-mount-bind-video-*.noarch.rpm
@@ -48,30 +50,32 @@ $ sudo dnf install ./rpmbuild/RPMS/noarch/qm-mount-bind-video-*.noarch.rpm
 Complete!
 ```
 
-If QM is already running, restart or reload your QM container environment to apply the new configurations.
+If qmc is already running, restart or reload your qmc container environment to apply the new configurations.
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl restart qmc.service
 ```
 
-## Removing QM sub-packages
+## Removing qmc sub-packages
 
 ```bash
 sudo rpm -e qm-mount-bind-video
 ```
 
-## Creating your own drop-in QM sub-package
+## Creating your own drop-in qmc sub-package
 
-We recommend using the existing drop-in files as a guide and adapting them to your specific needs. However, here are the step-by-step instructions:
+We recommend using the existing drop-in files as a guide and adapting them to your specific needs. However, here are
+the step-by-step instructions:
 
 1) Add a drop-in file to: `data/qmc.conf.d/60-qmc-<subpackage>.conf` (JSON, installed under `/usr/share/qmc/qmc.conf.d/`)
 2) Add your package as a sub-package to: `rpm/<subpackage_directory>/<subpackage>.spec`
 3) Add the makefile for the sub-package and any files required by the sub-package to: `subsystems/<subpackage_directory>`
 4) Test the sub-package build by running: `make clean && make TARGETS=<subpackage> subpackages`
 5) Install your sub-package using: `dnf install -y rpmbuild/RPMS/noarch/<subpackage>*.noarch.rpm`
-6) Restart QM using: `sudo systemctl restart qmc.service`
-7) Additionally, test it with and without enabling the sub-package using (by default it should be disabled but there are cases where it will be enabled by default if QM community decide):
+6) Restart qmc using: `sudo systemctl restart qmc.service`
+7) Additionally, test it with and without enabling the sub-package using (by default it should be disabled but there
+   are cases where it will be enabled by default if qmc community decide):
 
 Example changing the spec and triggering the build via make (feel free to automate via sed, awk etc):
 
@@ -80,11 +84,13 @@ Example changing the spec and triggering the build via make (feel free to automa
 make TARGETS=wayland subpackages
 ```
 
-## QM sub-package Video
+## qmc sub-package Video
 
-The video sub-package exposes `/dev/video0` (or many video devices required) to the container. This feature is useful for demonstrating how to share a camera from the host system into a container using a qmc device drop-in. To showcase this functionality, we provide the following demo:
+The video sub-package exposes `/dev/video0` (or many video devices required) to the container. This feature is useful
+for demonstrating how to share a camera from the host system into a container using a qmc device drop-in. To showcase
+this functionality, we provide the following demo:
 
-### Building the video sub-package, installing, and restarting QM
+### Building the video sub-package, installing, and restarting qmc
 
 ```bash
 make TARGETS=video subpackages
@@ -95,7 +101,8 @@ sudo systemctl restart qmc.service
 
 This simulates a rear camera when the user shifts into reverse gear.
 
-In this simulation, we created a systemd service that, every time it is started, captures a snapshot from the webcam, simulating the action of a rear camera. (Feel free to start and restart the service multiple times!)
+In this simulation, we created a systemd service that, every time it is started, captures a snapshot from the webcam,
+simulating the action of a rear camera. (Feel free to start and restart the service multiple times!)
 
 ```bash
 host> sudo qmc exec -t bash
@@ -116,27 +123,28 @@ host> sudo qmc exec cat /var/tmp/screenshot.jpg > screenshot.jpg
 
 Great job! Now imagine all the possibilities this opens up!
 
-## QM sub-package Sound
+## qmc sub-package Sound
 
-### Step 1: Install the QM Mount Bind Sound Package
+### Step 1: Install the qmc Mount Bind Sound Package
 
-To expose sound devices in QM, follow the steps below:
-Run the following commands to install the `qm-sound` package and restart QM (if previously in use):
+To expose sound devices in qmc, follow the steps below:
+Run the following commands to install the `qm-sound` package and restart qmc (if previously in use):
 
 ```bash
-# Build and install the RPM for QM sound
+# Build and install the RPM for qmc sound
 git clone https://github.com/containers/qm.git && cd qm
 make TARGETS=sound subpackages
 sudo dnf install -y rpmbuild/RPMS/noarch/qm-sound-*.noarch.rpm
 
-# Restart QM container (if already running)
+# Restart qmc container (if already running)
 sudo systemctl daemon-reload
 sudo systemctl restart qmc.service
 ```
 
 ### Step 2: Identify Sound Cards
 
-After installing the drop-in and restarting QM, you need to identify which sound card in the Linux system will be used in QM. If you're familiar with your sound card setup feel free to skip this step.
+After installing the drop-in and restarting qmc, you need to identify which sound card in the Linux system will be used
+in qmc. If you're familiar with your sound card setup feel free to skip this step.
 
 To list the sound cards available on your system (in our case, we will pick the number 1):
 
@@ -188,9 +196,9 @@ Accessing Card 2 (USB Audio Device)
 cat /proc/asound/cards | grep -A 1 '^ 2 '
 ```
 
-### Step 3: Testing audio inside QM
+### Step 3: Testing audio inside qmc
 
-Inside QM, run the following command:
+Inside qmc, run the following command:
 
 ```bash
 qmc exec -t bash
@@ -215,7 +223,7 @@ hw:1,0: sound card 1, device 0
 
 ## Device access
 
-Configure devices exposed to QM in a host JSON drop-in. For example, save the
+Configure devices exposed to qmc in a host JSON drop-in. For example, save the
 following as `/etc/qmc.conf.d/60-wayland.conf`:
 
 ```json
@@ -231,9 +239,9 @@ Restart `qmc.service` after changing the configuration. See
 [device configuration](../configuration.md#devices-and-seats) for path selections
 and additional input or render nodes that a deployment may need.
 
-Applications inside QM select from those devices with their own Quadlet
+Applications inside qmc select from those devices with their own Quadlet
 `AddDevice=` entries. The Wayland compositor maps the DRM and input device
-nodes exposed inside QM. To give a different application GPU rendering access,
+nodes exposed inside qmc. To give a different application GPU rendering access,
 add the required render node to its Quadlet:
 
 ```ini
@@ -241,11 +249,19 @@ add the required render node to its Quadlet:
 AddDevice=/dev/dri/renderD128
 ```
 
-## QM sub-package ROS2
+## qmc sub-package ROS2
 
-The QM sub-package ROS2 (a.k.a "The Robot Operating System" or middleware for robots) is widely used by open-source projects, enterprises, companies, edge env and government agencies, including NASA, to advance robotics and autonomous systems. Enabled by Quadlet in QM, ROS2 on top of QM provides a secure environment where robots can operate and communicate safely, benefiting from QM's "Freedom from Interference" frequently tested layer. This ensures robots can function without external interference, enhancing their reliability and security.
+The qmc sub-package ROS2 (a.k.a "The Robot Operating System" or middleware for robots) is widely used by open-source
+projects, enterprises, companies, edge env and government agencies, including NASA, to advance robotics and autonomous
+systems. Enabled by Quadlet in qmc, ROS2 on top of qmc provides a secure environment where robots can operate and
+communicate safely, benefiting from qmc's "Freedom from Interference" frequently tested layer. This ensures robots can
+function without external interference, enhancing their reliability and security.
 
-The types of robots compatible with this environment are extensive, ranging from medical devices and aerial drones to aqua drones and space rockets. ROS2 within QM supports high availability, meaning these robotic systems can maintain continuous operations, crucial for mission-critical and industrial applications. This versatility makes it ideal for environments that demand robust communication and operational safety, from healthcare and aerospace to underwater exploration and autonomous land vehicles.
+The types of robots compatible with this environment are extensive, ranging from medical devices and aerial drones
+to aqua drones and space rockets. ROS2 within qmc supports high availability, meaning these robotic systems can
+maintain continuous operations, crucial for mission-critical and industrial applications. This versatility makes it
+ideal for environments that demand robust communication and operational safety, from healthcare and aerospace
+to underwater exploration and autonomous land vehicles.
 
 How to test this env?
 
@@ -258,21 +274,23 @@ sudo systemctl restart qmc.service  # if you have qmc already running
 
 Testing using talker and listener examples
 $host> sudo qmc exec -t bash
-QM> . /opt/ros/jazzy/setup.bash # always replace jazz with the image ROS distro
-QM> ros2 run demo_nodes_cpp talker &
-QM> ros2 run demo_nodes_cpp listener
+qmc> . /opt/ros/jazzy/setup.bash # always replace jazz with the image ROS distro
+qmc> ros2 run demo_nodes_cpp talker &
+qmc> ros2 run demo_nodes_cpp listener
 ```
 
-## QM sub-package KVM
+## qmc sub-package KVM
 
-The QM sub-package KVM includes drop-in configuration that enables the integration of Kernel-based Virtual Machine (KVM) management into the QM (Quality Management) container environment.
-This configuration allows users to pull containerized kvm from [qm-images-repo](https://quay.io/repository/qm-images/kvm) and run it inside QM
+The qmc sub-package KVM includes drop-in configuration that enables the integration of Kernel-based Virtual Machine
+(KVM) management into the qmc container environment.
+This configuration allows users to pull containerized kvm from
+[qm-images-repo](https://quay.io/repository/qm-images/kvm) and run it inside qmc
 
 There is also kvm.container which is installed as a service.
 
 Below example step by step:
 
-Step 1:  clone QM repo, create rpm.
+Step 1:  clone qmc repo, create rpm.
 
 ```bash
 git clone https://github.com/containers/qm.git && cd qm
@@ -289,7 +307,7 @@ Step 3: ssh machine install and verify
 
 ```bash
 sudo dnf install ./qm-kvm-0.7.4-1.fc41.noarch.rpm
-sudo systemctl restart qmc  # if you have qm already running
+sudo systemctl restart qmc  # if you have qmc already running
 ```
 
 Step 4: verify, configuration exist
@@ -314,7 +332,7 @@ NAME="Fedora Linux"
 
 ### AutoSD install
 
-Some notes related to installing qm on ostree AutoSD image
+Some notes related to installing qmc on ostree AutoSD image
 
 1. Check /var/qmc size is larger then 1.5G
 2. Installing in ostree images with dnf command, requires running rpm-ostree usroverlay
